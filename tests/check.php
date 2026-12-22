@@ -35,14 +35,16 @@ function zen_calculate_tax($amount, $tax) { return $amount * $tax / 100; }
 function zen_get_tax_description($id) { return 'A'; }
 require "$argv[1]/includes/classes/CouponValidation.php";
 require "$argv[1]/includes/modules/order_total/ot_coupon.php";
+define('TABLE_PRODUCTS_ATTRIBUTES', 'attributes');
+function zen_get_products_category_id($id) { return 23; }
 define('TABLE_SPECIALS', 'specials');
 define('TABLE_SALEMAKER_SALES', 'sales');
 require "$argv[1]/includes/functions/functions_prices.php";
 function zen_get_product_details($id) {
     return (object)['EOF'=>false, 'fields'=>[
-        'products_type'=>'1', 'product_is_call'=>'0', 'products_tax_class_id'=>1, 'products_price'=>'10.0000', 'products_price_w'=>'0', 'products_model'=>'TEST',
-        'products_discount_type'=>($id == 6 ? '1' : '0'), 'products_discount_type_from'=>'0',
-        'products_priced_by_attribute'=>'0', 'master_categories_id'=>($id == 7 ? 7 : 5), 'product_is_free'=>'0',
+        'products_type'=>'1', 'product_is_call'=>'0', 'products_tax_class_id'=>1, 'products_price'=>match ((int)$id) {59=>'0.0000', 127=>'15.0000', default=>'10.0000'}, 'products_price_w'=>'0', 'products_model'=>'TEST',
+        'products_discount_type'=>(in_array($id, [6,127]) ? '1' : '0'), 'products_discount_type_from'=>'0',
+        'products_priced_by_attribute'=>$id == 59 ? '1' : '0', 'master_categories_id'=>($id == 7 ? 7 : 5), 'product_is_free'=>'0',
     ]];
 }
 function zen_db_prepare_input($value) { return $value; }
@@ -65,14 +67,28 @@ $db = new class {
         if (str_starts_with($sql, 'select group_name')) {
             return (object)['fields'=>['group_name'=>'Test', 'group_percentage'=>10]];
         }
+        if (str_contains($sql, 'FROM attributes')) {
+            return [['options_id'=>1, 'price_prefix'=>'', 'options_values_price'=>499,'options_values_price_w'=>'0']];
+        }
         if (str_contains($sql, 'FROM specials')) {
+            if (str_contains($sql, 'products_id = 59')) {
+                return (object)['EOF'=>false, 'fields'=>['specials_new_products_price'=>'300.0000']];
+            }
             return (object)['EOF'=>!str_contains($sql, 'products_id = 3'), 'fields'=>['specials_new_products_price'=>'6.0000']];
+        }
+        if (str_starts_with($sql, 'SELECT * FROM sales')) {
+            return [];
         }
         if (str_contains($sql, 'FROM sales')) {
             return (object)['EOF'=>!str_contains($sql, ',7,'), 'fields'=>[
                 'sale_deduction_type'=>1, 'sale_deduction_value'=>40, 'sale_specials_condition'=>0]];
         }
         if (str_contains($sql, 'FROM tiers')) {
+            if (str_contains($sql, '127')) {
+                preg_match('/discount_qty <= (\d+)/', str_replace("'", '', $sql), $m);
+                $qty = (int)($m[1] ?? 0);
+                return (object)['EOF'=>$qty < 3, 'fields'=>['discount_price'=>$qty >= 6 ? 7 : 5, 'discount_price_w'=>'0']];
+            }
             if (str_starts_with($sql, 'SELECT discount_qty')) {
                 return [['discount_qty'=>5]];
             }
@@ -88,6 +104,14 @@ $db = new class {
         }
         preg_match('/p.products_id = (\d+)/', $sql, $m);
         $id = (int)$m[1];
+        if (in_array($id, [59,127,100])) {
+            return (object)['EOF'=>false, 'fields'=>[
+                'products_price'=>match ($id) {59=>0, 127=>15, 100=>299.99},
+                'fixed_price'=>match ($id) {59=>null, 127=>14, 100=>100},
+                'group_percentage'=>10,'products_discount_type'=>$id === 127 ? '1' : '0',
+                'products_priced_by_attribute'=>$id === 59 ? '1' : '0',
+            ]];
+        }
         return (object)['EOF'=>$id === 4, 'fields'=>[
             'products_price'=>10, 'fixed_price'=>match ($id) { 2=>0, 5=>null, default=>7.5 },
             'group_percentage'=>15, 'products_discount_type'=>$id === 6 ? '1' : '0',
@@ -101,7 +125,7 @@ $currencies = new class {
     function format($n) { return number_format($n, 2); }
 };
 $zco_notifier = $events = new base();
-$root = dirname(__DIR__) . '/zc_plugins/GroupPricingUnlimited/v2.0.2/catalog';
+$root = dirname(__DIR__) . '/zc_plugins/GroupPricingUnlimited/v2.0.3/catalog';
 require "$root/../admin/includes/classes/observers/auto.gpu_admin.php";
 new zcObserverGpuAdmin();
 $_POST = ['gpu_price_1'=>'0', 'gpu_price_2'=>''];
@@ -115,6 +139,14 @@ require "$root/includes/modules/order_total/ot_gpu.php";
 new zcObserverGroupPricingUnlimited();
 assert(GroupPricingUnlimited::quote(1) === null);
 $_SESSION['customer_id'] = 8;
+if (GroupPricingUnlimited::option('FALLBACK') === 'Percentage only') {
+    assert(GroupPricingUnlimited::quote(1)['price'] === 8.5);
+    assert(GroupPricingUnlimited::quote(2)['price'] === 8.5);
+    assert(GroupPricingUnlimited::quote(5)['price'] === 8.5);
+    assert(!$db->writes || count($db->writes) === 2);
+    echo basename($argv[1]) . " $argv[2] percentage override passed\n";
+    exit;
+}
 $forced = GroupPricingUnlimited::option('SPECIAL') === 'Group price';
 foreach ([1=>7.5, 2=>0, 3=>($forced ? 7.5 : 10), 4=>10] as $id=>$expected) {
     $base = 10;
@@ -143,12 +175,12 @@ $module->process();
 $scale = GroupPricingUnlimited::option('SURCHARGES') === 'Discount proportionally';
 assert(abs($order->info['total'] - ($argv[2] === 'Checkout' ? ($scale ? 19.44 : 20.52) : 25.92)) < 0.00001);
 assert(count($module->output) === (int)($argv[2] === 'Checkout'));
-assert(count($module->keys()) === 10);
+assert(count($module->keys()) === 12);
 if ($argv[2] !== 'Off') {
     $option = [GroupPricingUnlimited::class, 'option'];
     assert((GroupPricingUnlimited::quote(3) !== null) === $forced);
     assert((GroupPricingUnlimited::quote(7) !== null) === ($option('SALE') === 'Group price'));
-    assert((GroupPricingUnlimited::quote(5)['price'] ?? null) === ($option('FALLBACK') === 'Group percentage' ? 8.5 : null));
+    assert((GroupPricingUnlimited::quote(5)['price'] ?? null) === ($option('FALLBACK') === 'Fixed prices with percentage fallback' ? 8.5 : null));
     assert((GroupPricingUnlimited::quote(8) !== null) === ($option('ATTRIBUTES') !== 'Exclude'));
     $quantityPrice = match ($option('QUANTITY')) {
         'Quantity price'=>null, 'Apply quantity discount to group price'=>6.0, default=>7.5,
@@ -161,7 +193,31 @@ if ($argv[2] !== 'Off') {
     $attr = ['price_prefix'=>'+', 'options_values_price'=>4];
     $events->notify('NOTIFY_CART_ATTRIBUTES_PRICE_NEXT', 1, $attr);
     assert($attr['options_values_price'] == ($scale && $argv[2] === 'Product' ? 3 : 4));
+    $nativeOnly = $option('QUANTITY') === 'Quantity price';
+    foreach ([1,2] as $qty) {
+        assert((GroupPricingUnlimited::quote(127, $qty) === null) === $nativeOnly);
+        if ($nativeOnly) {
+            assert(zen_get_products_base_price(127) == 15);
+            $row = ['products_price'=>15,'products_discount_type'=>'1'];
+            $events->notify('NOTIFY_CART_GET_PRODUCTS_NEXT', 127, $row);
+            assert($row['products_price'] == 15 && $row['products_discount_type'] === '1');
+        }
+    }
+    if ($option('ZERO_BASE') === 'Apply group percentage') {
+        $attr = ['products_id'=>59,'products_attributes_id'=>15,'attributes_discounted'=>'1','price_prefix'=>'','options_values_price'=>539];
+        $events->notify('NOTIFY_CART_ATTRIBUTES_PRICE_NEXT', 59, $attr);
+        if ($argv[2] === 'Product') {
+            assert(round($attr['options_values_price'], 2) === 291.64);
+            assert(strip_tags(zen_get_products_display_price(59)) === '270.00');
+        } else {
+            assert($attr['options_values_price'] === 539);
+            assert(abs(GroupPricingUnlimited::savings(['price'=>0,'final_price'=>300,'qty'=>1], GroupPricingUnlimited::quote(59)) - 30) < 0.00001);
+        }
+    } else {
+        assert(GroupPricingUnlimited::quote(59) === null);
+    }
     $_SESSION['cart'] = new class {
+        function in_cart_mixed_discount_quantity($id) { return 0; }
         public $contents = [1=>['qty'=>2],4=>['qty'=>1]];
         function get_products() {
             global $order;
@@ -193,5 +249,39 @@ if ($argv[2] !== 'Off') {
     $ot_group_pricing->process();
     $events->notify('NOTIFY_ORDER_TOTAL_PROCESS_NEXT', ['class'=>'ot_group_pricing']);
     assert($order->info['total'] == ($option('STACK') === 'Allow stacking' ? 18 : 19));
+    if ($option('COUPONS') !== 'Allow' && !$scale) {
+        // Reproduce the same $70.95 eligible line in both of Melanie's carts.
+        foreach (['PROCESS', 'PRE_CONFIRMATION_CHECK'] as $pass) {
+            $checkout = $argv[2] === 'Checkout';
+            $_SESSION['cart']->contents = [100=>['qty'=>1], 4=>['qty'=>1]];
+            $order->products = [
+                ['id'=>100,'qty'=>1,'price'=>$checkout ? 299.99 : 100,'final_price'=>$checkout ? 449.99 : 150],
+                ['id'=>4,'qty'=>1,'price'=>64.95,'final_price'=>70.95],
+            ];
+            $order->info['total'] = $checkout ? 520.94 : 220.95;
+            $ot_gpu->output = $ot_group_pricing->output = [];
+            $events->notify("NOTIFY_ORDER_TOTAL_{$pass}_STARTS", []);
+            $ot_gpu->process();
+            $events->notify("NOTIFY_ORDER_TOTAL_{$pass}_NEXT", ['class'=>'ot_gpu']);
+            $base = $coupon->get_order_total(3);
+            assert(abs($base['orderTotal'] - 70.95) < 0.001);
+            $discount = round($base['orderTotal'] * 0.55, 2);
+            $order->info['total'] -= $discount;
+            $events->notify("NOTIFY_ORDER_TOTAL_{$pass}_NEXT", ['class'=>'ot_coupon','ot_output'=>[['value'=>$discount]]]);
+            $ot_group_pricing->process();
+            $events->notify("NOTIFY_ORDER_TOTAL_{$pass}_NEXT", ['class'=>'ot_group_pricing']);
+            assert($ot_group_pricing->deduction == 3.19);
+            assert(abs($order->info['total'] - ($checkout ? 278.74 : 178.74)) < 0.001);
+        }
+    }
+    if ($option('QUANTITY') === 'Lowest price') {
+        $order->products = [['id'=>127,'qty'=>6,'price'=>13.95,'final_price'=>13.95]];
+        $order->info['total'] = 83.70;
+        $ot_gpu->output = $ot_group_pricing->output = [];
+        $events->notify('NOTIFY_ORDER_TOTAL_PROCESS_STARTS', []);
+        $ot_group_pricing->process();
+        $events->notify('NOTIFY_ORDER_TOTAL_PROCESS_NEXT', ['class'=>'ot_group_pricing']);
+        assert($ot_group_pricing->deduction == ($option('TIER_STACK') === 'Allow stacking' ? 8.37 : 0));
+    }
 }
 echo basename($argv[1]) . " $argv[2] passed\n";

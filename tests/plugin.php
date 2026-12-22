@@ -31,6 +31,10 @@ function zen_db_perform($table, $row, $action='insert', $where='') {
     global $db;
     assert($table === TABLE_CONFIGURATION);
     if ($action === 'update') {
+        if (preg_match("/configuration_key = '(MODULE_ORDER_TOTAL_GPU_[A-Z]+)'/", $where, $match)) {
+            $db->config[$match[1]] = $row + $db->config[$match[1]];
+            return;
+        }
         assert($where === "configuration_key = 'MODULE_ORDER_TOTAL_INSTALLED'");
         $db->modules = $row['configuration_value'];
     } else {
@@ -54,7 +58,7 @@ foreach (['FileSystem','ResourceLoaders/ModuleFinder','PluginManager','PluginSup
 $manager = new ReflectionClass(Zencart\PluginManager\PluginManager::class);
 $plugins = $manager->getMethod('getPluginsFromFileSystem')->invoke($manager->newInstanceWithoutConstructor());
 $key = 'GroupPricingUnlimited';
-$version = 'v2.0.2';
+$version = 'v2.0.3';
 assert($plugins[$key][$version]['pluginVersion'] === $version);
 $finder = new Zencart\ResourceLoaders\ModuleFinder('order_total', new Zencart\FileSystem\FileSystem());
 $modules = $finder->findFromFilesystem([['unique_key'=>$key, 'version'=>$version]]);
@@ -63,10 +67,16 @@ $factory = new Zencart\PluginSupport\ScriptedInstallerFactory($db, new Zencart\P
 $installer = $factory->make(DIR_FS_CATALOG . "zc_plugins/$key/$version");
 $installer->setVersionDetails(['pluginDir'=>DIR_FS_CATALOG . "zc_plugins/$key/$version", 'pluginKey'=>$key, 'version'=>$version, 'oldVersion'=>null]);
 assert($installer->doInstall());
-assert(count($db->config) === 10 && $db->modules === 'ot_subtotal.php;ot_gpu.php;ot_total.php');
+assert(count($db->config) === 12 && $db->modules === 'ot_subtotal.php;ot_gpu.php;ot_total.php');
 assert($db->config['MODULE_ORDER_TOTAL_GPU_STATUS']['configuration_value'] === 'Off');
 $db->config['MODULE_ORDER_TOTAL_GPU_STATUS']['configuration_value'] = 'Product';
-assert($installer->doUpgrade('v2.0.1'));
+unset($db->config['MODULE_ORDER_TOTAL_GPU_ZERO_BASE'], $db->config['MODULE_ORDER_TOTAL_GPU_TIER_STACK']);
+foreach (['Regular store pricing'=>'Fixed prices only', 'Group percentage'=>'Fixed prices with percentage fallback', 'Percentage only'=>'Percentage only'] as $old=>$expected) {
+    $db->config['MODULE_ORDER_TOTAL_GPU_FALLBACK']['configuration_value'] = $old;
+    assert($installer->doUpgrade('v2.0.2'));
+    assert($db->config['MODULE_ORDER_TOTAL_GPU_FALLBACK']['configuration_value'] === $expected);
+    assert(count($db->config) === 12);
+}
 assert($db->config['MODULE_ORDER_TOTAL_GPU_STATUS']['configuration_value'] === 'Product');
 assert($installer->doUninstall());
 assert(!$db->config && $db->modules === 'ot_subtotal.php;ot_total.php');

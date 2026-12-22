@@ -8,6 +8,9 @@ for core in "$@"; do
         }
         run
         if [ "$mode" != Off ]; then
+            run 'FALLBACK=Percentage only'
+            run 'COUPONS=Exclude group-priced products' 'ATTRIBUTES=Apply group pricing to base price' 'ZERO_BASE=Apply group percentage'
+            run 'TIER_STACK=Allow stacking'
             run 'SPECIAL=Group price' 'SALE=Group price' 'QUANTITY=Group price' 'ATTRIBUTES=Apply group pricing to base price' 'SURCHARGES=Discount proportionally' 'COUPONS=Exclude group-priced products' 'FALLBACK=Group percentage'
             run 'SPECIAL=Special price' 'SALE=Sale price' 'QUANTITY=Quantity price' 'STACK=Allow stacking'
             run 'QUANTITY=Apply quantity discount to group price' 'FALLBACK=Group percentage'
