@@ -1,14 +1,14 @@
 # Group Pricing Unlimited
 
-PRO-Webs, Inc. | 2.0.1 development build | Zen Cart 2.1.x and 2.2.x
+PRO-Webs, Inc. | 2.0.2 development build | Zen Cart 2.1.x and 2.2.x
 
 Set a fixed net price per product for each Zen Cart customer pricing group. Customers keep their existing group assignment. There is no hard-coded group count. The product editor saves these prices with the product, including after preview. No core files or templates are replaced.
 
 ## Installation on a staging store
 
-1. Back up the files and database. For an existing 1.x installation, read the upgrade section first.
-2. Rename the YOUR_ADMIN folder inside catalog to match your admin folder. Upload only the contents of catalog into the store root.
-3. In Modules > Order Total, install Group Pricing Unlimited. Installation creates the prefixed gpu_prices table. Leave pricing Off during setup.
+1. Back up the files and database. If you installed an earlier version, follow the appropriate upgrade section below first.
+2. Upload only zc_plugins to the store root. The manifest belongs at zc_plugins/GroupPricingUnlimited/v2.0.2/manifest.php. Keep the internal admin folder name unchanged.
+3. In Admin > Modules > Plugin Manager, select Group Pricing Unlimited and install v2.0.2. Enable it if needed. This creates the prefixed gpu_prices table, registers the order total and adds all ten settings. Pricing starts Off. No separate order-total installation is required.
 4. Under Customers > Group Pricing, create or select groups and assign customers in Customers. Enter the group percentage if you want percentage fallback. The native Group Discount module is optional.
 5. Edit a standard product. Enter each group's price before tax in the store's default currency, with up to four decimal places. Blank removes the override. Zero explicitly makes the base price free. Save and reopen the product to verify.
 6. In Modules > Order Total > Group Pricing Unlimited, select Product or Checkout. Use a unique sort order after subtotal and before coupons, Group Discount and tax. The default is 180.
@@ -44,9 +44,17 @@ For products priced by attributes the group price replaces the raw product base.
 
 Coupon exclusion follows Zen Cart's product ID checks, so variants of a group-priced product share the restriction. Native coupon restrictions still apply. Prevent stacking reserves the native Group Discount for the remaining share of the order. Allow stacking deliberately permits a second percentage reduction, including on percentage fallback. To use only this plugin's rules, leave the separate native Group Discount module uninstalled.
 
-## Updating from 2.0.0
+## Updating from a loose-file 2.0.0 or 2.0.1 test installation
 
-Back up the database, note your pricing mode and sort order, then remove Group Pricing Unlimited under Modules > Order Total. Removal preserves gpu_prices. Upload the updated catalog files and reinstall the module to register the eight new settings. Review the defaults and restore your mode and sort order. No legacy import is needed.
+Skip this section if you only downloaded the earlier ZIP. On a staging copy, note your mode and sort order and set pricing Off before removing the old files. Leave the price table and settings in place. Remove only the following five files from the previous build before enabling the encapsulated version. Duplicate observers can cause fatal errors.
+
+- admin/includes/classes/observers/auto.gpu_admin.php (use your actual admin directory)
+- includes/classes/GroupPricingUnlimited.php
+- includes/classes/observers/auto.group_pricing_unlimited.php
+- includes/modules/order_total/ot_gpu.php
+- includes/languages/english/modules/order_total/lang.ot_gpu.php
+
+Follow the Plugin Manager installation steps above. Existing settings are preserved and missing keys are added. Verify your sort order and restore the desired pricing mode. No legacy SQL import is needed.
 
 ## Upgrading from the 2017 module
 
@@ -56,7 +64,7 @@ After installing the new module, review import-legacy.sql and adjust table prefi
 
 ## Removal
 
-Set Off, remove the module in Modules > Order Total and delete the five files under catalog from their installed locations. Prices remain available for reinstallation. Only drop the prefixed gpu_prices table if permanently discarding those prices.
+For a temporary pause, set the pricing mode to Off. For removal, uninstall Group Pricing Unlimited in Modules > Plugin Manager before deleting its version directory. This removes the settings and order-total registration. The price table is retained for reinstallation.
 
 ## Verification
 
@@ -66,6 +74,6 @@ Run the following for each Zen Cart source directory with PHP assertions enabled
 sh tests/run.sh /path/to/zencart-2.1.0 /path/to/zencart-2.2.2
 ```
 
-The harness uses core events, price display, quantity pricing, coupon eligibility and Group Discount processing with simulated database, customer and currency services. Before production, test installation and migration on a database copy. Compare a guest and two groups, preview and save edits, clear a price, change quantities and log out with items in the cart. Check specials, coupons, taxable and exempt lines, tax-inclusive display, shipping thresholds and the amount submitted to your payment module against the saved order and invoice. Test custom product types separately. Very large group lists are subject to PHP max_input_vars.
+The harness checks Plugin Manager discovery, module discovery and scripted install, upgrade and uninstall with simulated database and layout services. It uses core events, price display, quantity pricing, coupon eligibility and Group Discount processing with simulated database, customer and currency services. Before production, test installation and migration on a database copy. Compare a guest and two groups, preview and save edits, clear a price, change quantities and log out with items in the cart. Check specials, coupons, taxable and exempt lines, tax-inclusive display, shipping thresholds and the amount submitted to your payment module against the saved order and invoice. Test custom product types separately. Very large group lists are subject to PHP max_input_vars.
 
 Based on the 2017 PRO-Webs / ZenCart.codes module by bislewl. GPL v2. See LICENSE.

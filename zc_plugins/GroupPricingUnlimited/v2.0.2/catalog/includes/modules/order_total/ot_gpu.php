@@ -2,7 +2,7 @@
 if (!defined('IS_ADMIN_FLAG')) {
     exit;
 }
-require_once dirname(__DIR__, 2) . '/classes/GroupPricingUnlimited.php';
+require_once dirname(__DIR__, 2) . '/classes/GpuSetup.php';
 
 class ot_gpu
 {
@@ -73,37 +73,16 @@ class ot_gpu
 
     public function keys()
     {
-        return array_map(static fn($key) => 'MODULE_ORDER_TOTAL_GPU_' . $key, array_keys(GroupPricingUnlimited::SETTINGS));
+        return GpuSetup::keys();
     }
 
     public function install()
     {
-        global $db;
-        $db->Execute("CREATE TABLE IF NOT EXISTS " . DB_PREFIX . "gpu_prices (
-            products_id INT NOT NULL, group_id INT NOT NULL,
-            products_price DECIMAL(15,4) NOT NULL,
-            PRIMARY KEY (products_id, group_id)
-        ) ENGINE=InnoDB");
-        if ($this->check()) {
-            return;
-        }
-        $index = 0;
-        foreach (GroupPricingUnlimited::SETTINGS as [$title, $value, $choices, $description]) {
-            $selector = $choices ? "zen_cfg_select_option(['" . implode("','", $choices) . "'], " : '';
-            zen_db_perform(TABLE_CONFIGURATION, [
-                'configuration_title' => $title, 'configuration_key' => $this->keys()[$index],
-                'configuration_value' => $value, 'configuration_description' => $description,
-                'configuration_group_id' => 6, 'sort_order' => $index + 1,
-                'set_function' => $selector, 'date_added' => 'now()',
-            ]);
-            $index++;
-        }
+        GpuSetup::install();
     }
 
     public function remove()
     {
-        global $db;
-        $db->Execute("DELETE FROM " . TABLE_CONFIGURATION . " WHERE configuration_key IN ('" .
-            implode("','", $this->keys()) . "')");
+        GpuSetup::remove();
     }
 }
