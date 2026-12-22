@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+for core in "$@"; do
+    for mode in Off Product Checkout; do
+        run() {
+            "${PHP_BIN:-php}" -d zend.assertions=1 -d error_reporting=-1 "$(dirname "$0")/check.php" "$core" "$mode" "$@"
+        }
+        run
+        if [ "$mode" != Off ]; then
+            run 'SPECIAL=Group price' 'SALE=Group price' 'QUANTITY=Group price' 'ATTRIBUTES=Apply group pricing to base price' 'SURCHARGES=Discount proportionally' 'COUPONS=Exclude group-priced products' 'FALLBACK=Group percentage'
+            run 'SPECIAL=Special price' 'SALE=Sale price' 'QUANTITY=Quantity price' 'STACK=Allow stacking'
+            run 'QUANTITY=Apply quantity discount to group price' 'FALLBACK=Group percentage'
+        fi
+    done
+done

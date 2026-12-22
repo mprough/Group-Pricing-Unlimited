@@ -29,12 +29,11 @@ class ot_gpu
         $net = 0;
         $taxSavings = [];
         foreach ($order->products as $item) {
-            $price = GroupPricingUnlimited::price(zen_get_prid($item['id']));
-            if ($price === null) {
+            $quote = GroupPricingUnlimited::quote(zen_get_prid($item['id']), $item['qty']);
+            if ($quote === null) {
                 continue;
             }
-            // Preserve attribute charges and never discount more than the line.
-            $saving = max(0, min($item['price'] - $price, $item['final_price'])) * $item['qty'];
+            $saving = GroupPricingUnlimited::savings($item, $quote);
             $net += $saving;
             foreach ($item['tax_groups'] ?? [] as $label => $rate) {
                 $taxSavings[$label] = ($taxSavings[$label] ?? 0) + $saving * $rate / 100;
@@ -74,7 +73,7 @@ class ot_gpu
 
     public function keys()
     {
-        return ['MODULE_ORDER_TOTAL_GPU_STATUS', 'MODULE_ORDER_TOTAL_GPU_SORT_ORDER'];
+        return array_map(static fn($key) => 'MODULE_ORDER_TOTAL_GPU_' . $key, array_keys(GroupPricingUnlimited::SETTINGS));
     }
 
     public function install()
@@ -88,16 +87,16 @@ class ot_gpu
         if ($this->check()) {
             return;
         }
-        foreach ([
-            ['Pricing mode', 'Off', 'Choose when group pricing applies.', "zen_cfg_select_option(['Off','Product','Checkout'], "],
-            ['Sort order', '180', 'After subtotal and before coupons and tax. Use a unique number.', ''],
-        ] as $index => [$title, $value, $description, $selector]) {
+        $index = 0;
+        foreach (GroupPricingUnlimited::SETTINGS as [$title, $value, $choices, $description]) {
+            $selector = $choices ? "zen_cfg_select_option(['" . implode("','", $choices) . "'], " : '';
             zen_db_perform(TABLE_CONFIGURATION, [
                 'configuration_title' => $title, 'configuration_key' => $this->keys()[$index],
                 'configuration_value' => $value, 'configuration_description' => $description,
                 'configuration_group_id' => 6, 'sort_order' => $index + 1,
                 'set_function' => $selector, 'date_added' => 'now()',
             ]);
+            $index++;
         }
     }
 
