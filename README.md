@@ -1,6 +1,8 @@
 # Group Pricing Unlimited
 
-PRO-Webs, Inc. | v2.0.4 | Zen Cart 2.1.x and 2.2.x
+PRO-Webs, Inc. | v2.0.5 | Zen Cart 2.1.x and 2.2.x
+
+[Zen Cart Plugins Library](https://www.zen-cart.com/plugins/group-pricing-unlimited-vb2154) | [Support thread 207581](https://www.zen-cart.com/threads/207581)
 
 Set a fixed net price per product for each Zen Cart customer pricing group. Customers keep their existing group assignment. There is no hard-coded group count. The product editor saves these prices with the product, including after preview. No core files or templates are replaced.
 
@@ -8,11 +10,17 @@ Set a fixed net price per product for each Zen Cart customer pricing group. Cust
 
 Use the PHP versions supported by your Zen Cart release. The manifest lists 2.1.0, 2.1.1, 2.2.0, 2.2.1, 2.2.2 and 2.2.3. Testing for 2.2.0 used an alpha build. Verify your payment, tax and checkout configuration on a staging store before going live.
 
-## Upgrade from v2.0.2 or v2.0.3
+## Upgrade from v2.0.2, v2.0.3 or v2.0.4
 
-Back up the store and database. Upload the new zc_plugins/GroupPricingUnlimited/v2.0.4 folder alongside your installed version. In Modules > Plugin Manager, select Group Pricing Unlimited and upgrade to v2.0.4. Leave the old version in place during the upgrade. No uninstall, manual SQL or order-total reinstall is needed.
+Back up the store and database. Upload the new zc_plugins/GroupPricingUnlimited/v2.0.5 folder alongside your installed version. In Modules > Plugin Manager, select Group Pricing Unlimited and upgrade to v2.0.5. Leave the old version in place during the upgrade. No uninstall, manual SQL or order-total reinstall is needed.
 
 Open Modules > Order Total > Group Pricing Unlimited and check the 12 settings. Regular store pricing migrates to Fixed prices only. Group percentage migrates to Fixed prices with percentage fallback. Existing product prices and other choices are preserved. Zero-base attribute pricing starts Off. The new standard discount setting for winning quantity tiers starts at Prevent stacking.
+
+## Changes in v2.0.5
+
+- Product mode keeps the native option discount when a lower group base wins at a quantity break with Lowest price and Preserve selected.
+- Added pricing tests below, at and above the quantity break for both discountable and full-price options.
+- Documented how the choice of pricing mode affects options on special.
 
 ## Changes in v2.0.4
 
@@ -30,8 +38,8 @@ Open Modules > Order Total > Group Pricing Unlimited and check the 12 settings. 
 ## Installation
 
 1. Back up the files and database. If you installed an earlier version, follow the appropriate upgrade section below first.
-2. Upload only the v2.0.4 folder under zc_plugins/GroupPricingUnlimited/ to the same path in the store root. In the distribution ZIP, start inside files/. The manifest belongs at zc_plugins/GroupPricingUnlimited/v2.0.4/manifest.php. Keep the internal admin folder name unchanged.
-3. In Admin > Modules > Plugin Manager, select Group Pricing Unlimited and install v2.0.4. Enable it if needed. This creates the prefixed gpu_prices table, registers the order total and adds all twelve settings. Pricing starts Off. No separate order-total installation is required.
+2. Upload only the v2.0.5 folder under zc_plugins/GroupPricingUnlimited/ to the same path in the store root. In the distribution ZIP, start inside files/. The manifest belongs at zc_plugins/GroupPricingUnlimited/v2.0.5/manifest.php. Keep the internal admin folder name unchanged.
+3. In Admin > Modules > Plugin Manager, select Group Pricing Unlimited and install v2.0.5. Enable it if needed. This creates the prefixed gpu_prices table, registers the order total and adds all twelve settings. Pricing starts Off. No separate order-total installation is required.
 4. Under Customers > Group Pricing, create or select groups and assign customers in Customers. Enter the group percentage if you want percentage fallback. The native Group Discount module is optional.
 5. Edit a standard product. Enter each group's price before tax in the store's default currency, with up to four decimal places. Blank removes the override. Zero explicitly makes the base price free. Save and reopen the product to verify.
 6. In Modules > Order Total > Group Pricing Unlimited, select Product or Checkout. Use a unique sort order after subtotal and before coupons, Group Discount and tax. The default is 180.
@@ -41,6 +49,22 @@ Open Modules > Order Total > Group Pricing Unlimited and check the 12 settings. 
 - Off keeps the editor available and leaves storefront prices alone.
 - Product replaces the base price on pages using Zen Cart's price functions and in the cart. No extra discount line appears. Price sorting remains based on catalog prices.
 - Checkout deducts the savings on a separate order-total line. Two $10 products with a $7.50 group price save $5 plus the applicable tax reduction. Shipping is excluded. Shipping thresholds may differ between modes.
+
+### Comparing modes on products with options
+
+For a $100 product on special at $80, a $40 option marked for discount costs $32. At three units with a further 10% quantity discount on the special, the native base becomes $72. With a $71 group price and the default settings, Product mode shows $103 per unit. Checkout mode shows $104 per unit and deducts $3 on the order. Both give $309 before shipping and tax, compared with $312 without a group.
+
+The two modes can produce different totals if you force **Specials** to **Group price** or set **Attribute surcharges** to **Discount proportionally**. Product mode prices the option as the cart builds each line. Checkout mode calculates savings from the net option charge already on the line. Check both totals with your own options before switching modes. Start with **Lowest price** and **Preserve** to retain the native option discount.
+
+For example, with a single unit, a $100 regular base, an $80 special, a $79 group price and a $40 discountable option, the non-group price is $112. These totals exclude shipping and tax.
+
+| Specials | Attribute surcharges | Product mode | Checkout mode |
+| --- | --- | ---: | ---: |
+| Lowest price | Preserve | $111.00 | $111.00 |
+| Group price | Preserve | $119.00 | $111.00 |
+| Lowest price | Discount proportionally | $110.60 | $104.28 |
+
+Forcing Group price can therefore make a group member pay more than a non-group customer.
 
 ## Pricing options
 
@@ -106,7 +130,7 @@ Use a 10% customer group. Compare merchandise totals before shipping and tax.
 3. With Lowest price and a $14 group price, six units total $83.70. Standard discount on quantity prices controls whether the extra $8.37 comes off.
 4. Exclude group-priced products from coupons and prevent stacking. With $70.95 regular merchandise and a 55% coupon, expect a $39.02 coupon and a $3.19 standard discount. With $150 group merchandise the total is $178.74. With $250 group merchandise the total is $278.74.
 5. With the zero-base option enabled, a $300 White option should cost $270. Verify both the storefront in Product mode and the deduction in Checkout mode.
-
+6. With Lowest price and Preserve, repeat the $71 example above for two, three and four units. Expect $206, $309 and $412 in both modes. Disable the option discount and check that three units cost $333. Confirm the saved order total matches checkout.
 
 ## Troubleshooting
 
@@ -120,9 +144,11 @@ If retail prices appear unexpectedly, confirm the storefront customer is still s
 
 ## Support and credits
 
+For installation and pricing questions, use the [Group Pricing Unlimited support thread](https://www.zen-cart.com/threads/207581). Include the Zen Cart and PHP versions, pricing mode and steps to reproduce. Keep customer and order details private.
+
 Maintained by Melanie Prough, PRO-Webs, Inc. https://pro-webs.net/
 Based on the 2017 PRO-Webs / ZenCart.codes module by bislewl.
 Source https://github.com/mprough/Group-Pricing-Unlimited
-Report issues privately at https://prowebsinc.zohodesk.com/portal/en/newticket with the Zen Cart and PHP versions and steps to reproduce. Remove credentials and customer details from examples. Installation, configuration and customization are separate services.
+For private support, contact https://prowebsinc.zohodesk.com/portal/en/newticket with the Zen Cart and PHP versions and steps to reproduce. Remove credentials and customer details from examples. Installation, configuration and customization are separate services.
 
 Released under the GNU General Public License version 2, without warranty. See LICENSE.
