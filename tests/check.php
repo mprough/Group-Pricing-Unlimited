@@ -125,7 +125,7 @@ $currencies = new class {
     function format($n) { return number_format($n, 2); }
 };
 $zco_notifier = $events = new base();
-$root = dirname(__DIR__) . '/zc_plugins/GroupPricingUnlimited/v2.0.3/catalog';
+$root = dirname(__DIR__) . '/zc_plugins/GroupPricingUnlimited/v2.0.4/catalog';
 require "$root/../admin/includes/classes/observers/auto.gpu_admin.php";
 new zcObserverGpuAdmin();
 $_POST = ['gpu_price_1'=>'0', 'gpu_price_2'=>''];

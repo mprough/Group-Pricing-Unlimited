@@ -1,14 +1,24 @@
 # Group Pricing Unlimited
 
-PRO-Webs, Inc. | 2.0.3 development build | Zen Cart 2.1.x and 2.2.x
+PRO-Webs, Inc. | v2.0.4 | Zen Cart 2.1.x and 2.2.x
 
 Set a fixed net price per product for each Zen Cart customer pricing group. Customers keep their existing group assignment. There is no hard-coded group count. The product editor saves these prices with the product, including after preview. No core files or templates are replaced.
 
-## Upgrade from v2.0.2
+## Compatibility
 
-Back up the store and database. Upload the new zc_plugins/GroupPricingUnlimited/v2.0.3 folder alongside v2.0.2. In Modules > Plugin Manager, select Group Pricing Unlimited and upgrade to v2.0.3. Leave the old version in place during the upgrade. No uninstall, manual SQL or order-total reinstall is needed.
+Use the PHP versions supported by your Zen Cart release. The manifest lists 2.1.0, 2.1.1, 2.2.0, 2.2.1, 2.2.2 and 2.2.3. Testing for 2.2.0 used an alpha build. Verify your payment, tax and checkout configuration on a staging store before going live.
+
+## Upgrade from v2.0.2 or v2.0.3
+
+Back up the store and database. Upload the new zc_plugins/GroupPricingUnlimited/v2.0.4 folder alongside your installed version. In Modules > Plugin Manager, select Group Pricing Unlimited and upgrade to v2.0.4. Leave the old version in place during the upgrade. No uninstall, manual SQL or order-total reinstall is needed.
 
 Open Modules > Order Total > Group Pricing Unlimited and check the 12 settings. Regular store pricing migrates to Fixed prices only. Group percentage migrates to Fixed prices with percentage fallback. Existing product prices and other choices are preserved. Zero-base attribute pricing starts Off. The new standard discount setting for winning quantity tiers starts at Prevent stacking.
+
+## Changes in v2.0.4
+
+- Returning to the product editor with an invalid list in a group price field now restores the saved value. Blank and zero remain distinct.
+- With Lowest price and Preserve, positive options marked for discount retain their Zen Cart promotion when the group base wins. For a $100 product on special at $80 with a $40 discountable option, the regular customer pays $112. A group with a $79 base pays $111 in either mode before shipping and tax.
+- Set the Zen Cart Library ID to 2154 and added Zen Cart 2.1.1 to the manifest.
 
 ## Changes in v2.0.3
 
@@ -17,11 +27,11 @@ Open Modules > Order Total > Group Pricing Unlimited and check the 12 settings. 
 - Apply the standard Group Discount to the eligible value remaining after coupons in Product and Checkout modes.
 - Control standard discount stacking when the native tier wins. Optionally apply the group percentage to products priced entirely by attributes.
 
-## Installation on a staging store
+## Installation
 
 1. Back up the files and database. If you installed an earlier version, follow the appropriate upgrade section below first.
-2. Upload only zc_plugins to the store root. The manifest belongs at zc_plugins/GroupPricingUnlimited/v2.0.3/manifest.php. Keep the internal admin folder name unchanged.
-3. In Admin > Modules > Plugin Manager, select Group Pricing Unlimited and install v2.0.3. Enable it if needed. This creates the prefixed gpu_prices table, registers the order total and adds all twelve settings. Pricing starts Off. No separate order-total installation is required.
+2. Upload only the v2.0.4 folder under zc_plugins/GroupPricingUnlimited/ to the same path in the store root. In the distribution ZIP, start inside files/. The manifest belongs at zc_plugins/GroupPricingUnlimited/v2.0.4/manifest.php. Keep the internal admin folder name unchanged.
+3. In Admin > Modules > Plugin Manager, select Group Pricing Unlimited and install v2.0.4. Enable it if needed. This creates the prefixed gpu_prices table, registers the order total and adds all twelve settings. Pricing starts Off. No separate order-total installation is required.
 4. Under Customers > Group Pricing, create or select groups and assign customers in Customers. Enter the group percentage if you want percentage fallback. The native Group Discount module is optional.
 5. Edit a standard product. Enter each group's price before tax in the store's default currency, with up to four decimal places. Blank removes the override. Zero explicitly makes the base price free. Save and reopen the product to verify.
 6. In Modules > Order Total > Group Pricing Unlimited, select Product or Checkout. Use a unique sort order after subtotal and before coupons, Group Discount and tax. The default is 180.
@@ -77,11 +87,15 @@ Follow the Plugin Manager installation steps above. Existing settings are preser
 
 Disable the old module and remove its order total while the old files are present. Preserve group_pricing_to_product. Do not run the old uninstall SQL. Remove the old catalog and admin plugin files using the original archive as a checklist, including the AJAX endpoint and auto-loader. Remove old edits from collect_info.php, functions_prices.php and shopping_cart.php using the correct core version and preserving unrelated changes.
 
-After installing the new module, review import-legacy.sql and adjust table prefixes before running it in the store database. Check whether the old installer wrote to an unprefixed table. Use only records belonging to this store. The import uses the highest legacy row ID for duplicate pairs, skips orphaned records and nonpositive prices, and leaves existing new prices untouched. Manually re-enter intentional zero prices. Verify imported amounts against your price list because the old FLOAT column may have lost precision. The original table is unchanged.
+After installing the new module, review import-legacy.sql (in migration/ in the distribution ZIP) and adjust table prefixes before running it in the store database. Check whether the old installer wrote to an unprefixed table. Use only records belonging to this store. The import uses the highest legacy row ID for duplicate pairs, skips orphaned records and nonpositive prices, and leaves existing new prices untouched. Manually re-enter intentional zero prices. Verify imported amounts against your price list because the old FLOAT column may have lost precision. The original table is unchanged.
 
 ## Removal
 
 For a temporary pause, set the pricing mode to Off. For removal, uninstall Group Pricing Unlimited in Modules > Plugin Manager before deleting its version directory. This removes the settings and order-total registration. The price table is retained for reinstallation.
+
+## Developer checks
+
+From the source repository, run `sh tests/run.sh /path/to/zen-cart` with the Zen Cart source directory. The distribution ZIP omits the test harness.
 
 ## Retest checklist
 
@@ -93,14 +107,22 @@ Use a 10% customer group. Compare merchandise totals before shipping and tax.
 4. Exclude group-priced products from coupons and prevent stacking. With $70.95 regular merchandise and a 55% coupon, expect a $39.02 coupon and a $3.19 standard discount. With $150 group merchandise the total is $178.74. With $250 group merchandise the total is $278.74.
 5. With the zero-base option enabled, a $300 White option should cost $270. Verify both the storefront in Product mode and the deduction in Checkout mode.
 
-## Verification
 
-Run the following for each Zen Cart source directory with PHP assertions enabled.
+## Troubleshooting
 
-```sh
-sh tests/run.sh /path/to/zencart-2.1.0 /path/to/zencart-2.2.2
-```
+If retail prices appear unexpectedly, confirm the storefront customer is still signed in and assigned to the correct pricing group. Check Pricing mode, Group pricing priority, the product's saved net price and the applicable quantity break. If the order total is missing, confirm the plugin is enabled and check Modules > Order Total. A separate Group Pricing Unlimited line appears only in Checkout mode when there are savings.
 
-The harness checks Plugin Manager discovery, module discovery and scripted install, upgrade and uninstall with simulated database and layout services. It uses core events, price display, quantity pricing, coupon eligibility and Group Discount processing with simulated database, customer and currency services. Before production, test installation and migration on a database copy. Compare a guest and two groups, preview and save edits, clear a price, change quantities and log out with items in the cart. Check specials, coupons, taxable and exempt lines, tax-inclusive display, shipping thresholds and the amount submitted to your payment module against the saved order and invoice. Test custom product types separately. Very large group lists are subject to PHP max_input_vars.
+## Store management notes
 
-Based on the 2017 PRO-Webs / ZenCart.codes module by bislewl. GPL v2. See LICENSE.
+- To pause pricing, leave the plugin installed and select Off. Disabling the plugin in Plugin Manager can cause a missing order-total language file warning at checkout on older Zen Cart releases.
+- When prices exclude tax, native percentage coupons can include tax from excluded items. Check the actual coupon amount in each mode if your store excludes group prices.
+- Copied products need their own group prices. Removing a product or pricing group does not purge stored prices. Review old records before reusing IDs.
+
+## Support and credits
+
+Maintained by Melanie Prough, PRO-Webs, Inc. https://pro-webs.net/
+Based on the 2017 PRO-Webs / ZenCart.codes module by bislewl.
+Source https://github.com/mprough/Group-Pricing-Unlimited
+Report issues privately at https://prowebsinc.zohodesk.com/portal/en/newticket with the Zen Cart and PHP versions and steps to reproduce. Remove credentials and customer details from examples. Installation, configuration and customization are separate services.
+
+Released under the GNU General Public License version 2, without warranty. See LICENSE.

@@ -43,7 +43,11 @@ function zen_db_perform($table, $row, $action='insert', $where='') {
     }
 }
 $db = new queryFactory();
+class_alias(LayoutBoxStub::class, 'App\Models\LayoutBox');
 class LayoutBoxStub {
+    static function where(...$args) {return new self;}
+    function update($data) {}
+    function delete() {}
     function updatePluginDetailsByPrefix($key, $version) {}
     function deleteByPluginDetailsPrefix($key) {}
 }
@@ -56,9 +60,11 @@ foreach (['FileSystem','ResourceLoaders/ModuleFinder','PluginManager','PluginSup
     require "$argv[1]/includes/classes/$name.php";
 }
 $manager = new ReflectionClass(Zencart\PluginManager\PluginManager::class);
-$plugins = $manager->getMethod('getPluginsFromFileSystem')->invoke($manager->newInstanceWithoutConstructor());
+$method = $manager->getMethod('getPluginsFromFileSystem');
+if (PHP_VERSION_ID < 80100) $method->setAccessible(true);
+$plugins = $method->invoke($manager->newInstanceWithoutConstructor());
 $key = 'GroupPricingUnlimited';
-$version = 'v2.0.3';
+$version = 'v2.0.4';
 assert($plugins[$key][$version]['pluginVersion'] === $version);
 $finder = new Zencart\ResourceLoaders\ModuleFinder('order_total', new Zencart\FileSystem\FileSystem());
 $modules = $finder->findFromFilesystem([['unique_key'=>$key, 'version'=>$version]]);
