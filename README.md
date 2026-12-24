@@ -1,8 +1,8 @@
 # Group Pricing Unlimited
 
-PRO-Webs, Inc. | v2.0.5 | Zen Cart 2.1.x and 2.2.x
+PRO-Webs, Inc. | v2.0.6 | Zen Cart 2.1.x and 2.2.x
 
-[Zen Cart Plugins Library](https://www.zen-cart.com/plugins/group-pricing-unlimited-vb2154) | [Support thread 207581](https://www.zen-cart.com/threads/207581)
+[Zen Cart Plugins Library](https://www.zen-cart.com/plugins/group-pricing-unlimited-vb2154) | [Support thread 207591](https://www.zen-cart.com/threads/207591)
 
 Set a fixed net price per product for each Zen Cart customer pricing group. Customers keep their existing group assignment. There is no hard-coded group count. The product editor saves these prices with the product, including after preview. No core files or templates are replaced.
 
@@ -10,11 +10,17 @@ Set a fixed net price per product for each Zen Cart customer pricing group. Cust
 
 Use the PHP versions supported by your Zen Cart release. The manifest lists 2.1.0, 2.1.1, 2.2.0, 2.2.1, 2.2.2 and 2.2.3. Testing for 2.2.0 used an alpha build. Verify your payment, tax and checkout configuration on a staging store before going live.
 
-## Upgrade from v2.0.2, v2.0.3 or v2.0.4
+## Upgrade from v2.0.2, v2.0.3, v2.0.4 or v2.0.5
 
-Back up the store and database. Upload the new zc_plugins/GroupPricingUnlimited/v2.0.5 folder alongside your installed version. In Modules > Plugin Manager, select Group Pricing Unlimited and upgrade to v2.0.5. Leave the old version in place during the upgrade. No uninstall, manual SQL or order-total reinstall is needed.
+Back up the store and database. Upload the new zc_plugins/GroupPricingUnlimited/v2.0.6 folder alongside your installed version. In Modules > Plugin Manager, select Group Pricing Unlimited and upgrade to v2.0.6. Leave the old version in place during the upgrade. No uninstall, manual SQL or order-total reinstall is needed.
 
 Open Modules > Order Total > Group Pricing Unlimited and check the 12 settings. Regular store pricing migrates to Fixed prices only. Group percentage migrates to Fixed prices with percentage fallback. Existing product prices and other choices are preserved. Zero-base attribute pricing starts Off. The new standard discount setting for winning quantity tiers starts at Prevent stacking.
+
+## Changes in v2.0.6
+
+- With Priced by attributes enabled, Lowest price compares the selected options and base together. A free option no longer deducts the base special twice. Both modes keep the native line when it costs less.
+- Quantity tiers are considered for products priced by attributes. Checkout deducts only the difference from the native price.
+- Updated the support link to Group Pricing Unlimited thread 207591.
 
 ## Changes in v2.0.5
 
@@ -38,8 +44,8 @@ Open Modules > Order Total > Group Pricing Unlimited and check the 12 settings. 
 ## Installation
 
 1. Back up the files and database. If you installed an earlier version, follow the appropriate upgrade section below first.
-2. Upload only the v2.0.5 folder under zc_plugins/GroupPricingUnlimited/ to the same path in the store root. In the distribution ZIP, start inside files/. The manifest belongs at zc_plugins/GroupPricingUnlimited/v2.0.5/manifest.php. Keep the internal admin folder name unchanged.
-3. In Admin > Modules > Plugin Manager, select Group Pricing Unlimited and install v2.0.5. Enable it if needed. This creates the prefixed gpu_prices table, registers the order total and adds all twelve settings. Pricing starts Off. No separate order-total installation is required.
+2. Upload only the v2.0.6 folder under zc_plugins/GroupPricingUnlimited/ to the same path in the store root. In the distribution ZIP, start inside files/. The manifest belongs at zc_plugins/GroupPricingUnlimited/v2.0.6/manifest.php. Keep the internal admin folder name unchanged.
+3. In Admin > Modules > Plugin Manager, select Group Pricing Unlimited and install v2.0.6. Enable it if needed. This creates the prefixed gpu_prices table, registers the order total and adds all twelve settings. Pricing starts Off. No separate order-total installation is required.
 4. Under Customers > Group Pricing, create or select groups and assign customers in Customers. Enter the group percentage if you want percentage fallback. The native Group Discount module is optional.
 5. Edit a standard product. Enter each group's price before tax in the store's default currency, with up to four decimal places. Blank removes the override. Zero explicitly makes the base price free. Save and reopen the product to verify.
 6. In Modules > Order Total > Group Pricing Unlimited, select Product or Checkout. Use a unique sort order after subtotal and before coupons, Group Discount and tax. The default is 180.
@@ -90,6 +96,10 @@ Zen Cart resolves concurrent promotions first. If the resulting price equals the
 On quantity-priced products the qualifying tier takes precedence over the promotion rule. Quantity price uses native prices from unit one, including the quantity table and cart. Other modes use the promotion rule below the first break. When a native tier wins on a product with a qualifying group price, Standard discount on quantity prices controls the additional native Group Discount independently of the group-price stacking setting. Applying a quantity discount to a $75 group price gives $60 for a 20% tier or $70 for a $5 reduction. An absolute tier sets its own price. The standard product page shows the tier prices. Check custom quantity tables separately.
 
 For products priced by attributes the group price replaces the raw product base. Positive option charges can keep their price or use the ratio of group price to regular base. For example, $75 on a $100 base scales a $12 option to $9. Checkout applies this ratio to the net positive recurring option amount. One-time charges are excluded. Test combinations of negative, factor-based and discounted options on your store.
+
+With **Apply group pricing to base price**, **Lowest price** and **Preserve**, a $100 product on special for $80 with a $71 group price and a free option costs $71. If every option costs $40 and the special covers the entire combination, the $80 native price wins. Test both your cheapest option and a higher-priced choice at each quantity break.
+
+Other settings can intentionally override cheaper promotions. On ordinary products with price factors, Product mode can calculate the factor using the group base while Checkout uses the original base. For example, a $100 base, $71 group price, 10% tier from three units, $40 option and 0.5 factor can produce $146.50 versus $161 per unit. Check both modes before selecting one.
 
 For products with a zero base and Priced by Attributes set to Yes, enable Apply group pricing to base price and set Zero-base attribute pricing to Apply group percentage. This independent opt-in applies the group percentage to positive recurring option prices after native specials or sales. It does not require a fixed price. Checkout mode discounts the net recurring line amount. Leave Off to keep native pricing.
 
@@ -144,7 +154,7 @@ If retail prices appear unexpectedly, confirm the storefront customer is still s
 
 ## Support and credits
 
-For installation and pricing questions, use the [Group Pricing Unlimited support thread](https://www.zen-cart.com/threads/207581). Include the Zen Cart and PHP versions, pricing mode and steps to reproduce. Keep customer and order details private.
+For installation and pricing questions, use the [Group Pricing Unlimited support thread](https://www.zen-cart.com/threads/207591). Include the Zen Cart and PHP versions, pricing mode and steps to reproduce. Keep customer and order details private.
 
 Maintained by Melanie Prough, PRO-Webs, Inc. https://pro-webs.net/
 Based on the 2017 PRO-Webs / ZenCart.codes module by bislewl.

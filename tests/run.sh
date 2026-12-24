@@ -7,6 +7,7 @@ for core in "$@"; do
             "${PHP_BIN:-php}" -d zend.assertions=1 -d error_reporting=-1 "$(dirname "$0")/check.php" "$core" "$mode" "$@"
         }
         run
+        run "ATTRIBUTES=Apply group pricing to base price"
         if [ "$mode" != Off ]; then
             run 'FALLBACK=Percentage only'
             run 'COUPONS=Exclude group-priced products' 'ATTRIBUTES=Apply group pricing to base price' 'ZERO_BASE=Apply group percentage'
@@ -17,3 +18,4 @@ for core in "$@"; do
         fi
     done
 done
+

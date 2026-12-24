@@ -42,9 +42,9 @@ define('TABLE_SALEMAKER_SALES', 'sales');
 require "$argv[1]/includes/functions/functions_prices.php";
 function zen_get_product_details($id) {
     return (object)['EOF'=>false, 'fields'=>[
-        'products_type'=>'1', 'product_is_call'=>'0', 'products_tax_class_id'=>1, 'products_price'=>match ((int)$id) {205=>'100.0000', 59=>'0.0000', 127=>'15.0000', default=>'10.0000'}, 'products_price_w'=>'0', 'products_model'=>'TEST',
-        'products_discount_type'=>(in_array($id, [6,127,205]) ? '1' : '0'), 'products_discount_type_from'=>$id == 205 ? '1' : '0',
-        'products_priced_by_attribute'=>$id == 59 ? '1' : '0', 'master_categories_id'=>($id == 7 ? 7 : 5), 'product_is_free'=>'0',
+        'products_type'=>'1', 'product_is_call'=>'0', 'products_tax_class_id'=>1, 'products_price'=>match ((int)$id) {205,206,207,208,209,210=>'100.0000', 59=>'0.0000', 127=>'15.0000', default=>'10.0000'}, 'products_price_w'=>'0', 'products_model'=>'TEST',
+        'products_discount_type'=>(in_array($id, [6,127,205,209,210]) ? '1' : '0'), 'products_discount_type_from'=>in_array($id,[205,210]) ? '1' : '0',
+        'products_priced_by_attribute'=>in_array($id,[59,206,207,208,209,210]) ? '1' : '0', 'master_categories_id'=>($id == 7 ? 7 : 5), 'product_is_free'=>'0',
     ]];
 }
 function zen_db_prepare_input($value) { return $value; }
@@ -68,10 +68,13 @@ $db = new class {
             return (object)['fields'=>['group_name'=>'Test', 'group_percentage'=>10]];
         }
         if (str_contains($sql, 'FROM attributes')) {
+            if (preg_match('/products_id = (20[6-9]|210)/', $sql, $m)) {
+                return [['options_id'=>1,'price_prefix'=>'+','options_values_price'=>[207=>10,208=>40][$m[1]] ?? 0,'options_values_price_w'=>'0']];
+            }
             return [['options_id'=>1, 'price_prefix'=>'', 'options_values_price'=>499,'options_values_price_w'=>'0']];
         }
         if (str_contains($sql, 'FROM specials')) {
-            if (str_contains($sql, 'products_id = 205')) {
+            if (preg_match('/products_id = (20[5-8]|210)/', $sql)) {
                 return (object)['EOF'=>false, 'fields'=>['specials_new_products_price'=>'80.0000']];
             }
             if (str_contains($sql, 'products_id = 59')) {
@@ -87,7 +90,8 @@ $db = new class {
                 'sale_deduction_type'=>1, 'sale_deduction_value'=>40, 'sale_specials_condition'=>0]];
         }
         if (str_contains($sql, 'FROM tiers')) {
-            if (str_contains($sql, '205')) {
+            if (preg_match('/205|209|210/', $sql)) {
+                if (str_contains($sql, "discount_qty != 0") && !str_contains($sql,"205")) return (object)["EOF"=>false];
                 preg_match('/discount_qty <= (\d+)/', str_replace("'", '', $sql), $m);
                 return (object)['EOF'=>(int)($m[1] ?? 0) < 3, 'fields'=>['discount_price'=>10, 'discount_price_w'=>'0']];
             }
@@ -111,6 +115,9 @@ $db = new class {
         }
         preg_match('/p.products_id = (\d+)/', $sql, $m);
         $id = (int)$m[1];
+        if ($id >= 206 && $id <= 210) {
+            return (object)['EOF'=>false,'fields'=>zen_get_product_details($id)->fields + ['fixed_price'=>$id===209 ? 90 : 71,'group_percentage'=>0]];
+        }
         if ($id === 205) {
             return (object)['EOF'=>false, 'fields'=>['products_price'=>100, 'fixed_price'=>71,
                 'group_percentage'=>0, 'products_discount_type'=>'1', 'products_priced_by_attribute'=>'0']];
@@ -136,7 +143,7 @@ $currencies = new class {
     function format($n) { return number_format($n, 2); }
 };
 $zco_notifier = $events = new base();
-$root = dirname(__DIR__) . '/zc_plugins/GroupPricingUnlimited/v2.0.5/catalog';
+$root = dirname(__DIR__) . '/zc_plugins/GroupPricingUnlimited/v2.0.6/catalog';
 require "$root/../admin/includes/classes/observers/auto.gpu_admin.php";
 new zcObserverGpuAdmin();
 $_POST = ['gpu_price_1'=>'0', 'gpu_price_2'=>''];
@@ -148,6 +155,10 @@ foreach (require "$root/includes/languages/english/modules/order_total/lang.ot_g
 require "$root/includes/classes/observers/auto.group_pricing_unlimited.php";
 require "$root/includes/modules/order_total/ot_gpu.php";
 new zcObserverGroupPricingUnlimited();
+if ($argc === 4 && str_starts_with($argv[3], 'ATTRIBUTES=')) {
+    require __DIR__ . '/pba.php';
+    exit;
+}
 assert(GroupPricingUnlimited::quote(1) === null);
 $_SESSION['customer_id'] = 8;
 if (GroupPricingUnlimited::option('FALLBACK') === 'Percentage only') {
