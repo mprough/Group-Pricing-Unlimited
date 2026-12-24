@@ -42,9 +42,9 @@ define('TABLE_SALEMAKER_SALES', 'sales');
 require "$argv[1]/includes/functions/functions_prices.php";
 function zen_get_product_details($id) {
     return (object)['EOF'=>false, 'fields'=>[
-        'products_type'=>'1', 'product_is_call'=>'0', 'products_tax_class_id'=>1, 'products_price'=>match ((int)$id) {205,206,207,208,209,210=>'100.0000', 59=>'0.0000', 127=>'15.0000', default=>'10.0000'}, 'products_price_w'=>'0', 'products_model'=>'TEST',
-        'products_discount_type'=>(in_array($id, [6,127,205,209,210]) ? '1' : '0'), 'products_discount_type_from'=>in_array($id,[205,210]) ? '1' : '0',
-        'products_priced_by_attribute'=>in_array($id,[59,206,207,208,209,210]) ? '1' : '0', 'master_categories_id'=>($id == 7 ? 7 : 5), 'product_is_free'=>'0',
+        'products_type'=>'1', 'product_is_call'=>'0', 'products_tax_class_id'=>1, 'products_price'=>match ((int)$id) {205,206,207,208,209,210,211,212,213,214,215,216=>'100.0000', 59=>'0.0000', 127=>'15.0000', default=>'10.0000'}, 'products_price_w'=>'0', 'products_model'=>'TEST',
+        'products_discount_type'=>(match ((int)$id) {211=>'3',212=>'2',6,127,205,209,210,213,214,216=>'1',default=>'0'}), 'products_discount_type_from'=>in_array($id,[205,210,213,214]) ? '1' : '0',
+        'products_priced_by_attribute'=>in_array($id,[59,206,207,208,209,210,211,212,213,214,215,216]) ? '1' : '0', 'master_categories_id'=>($id == 7 ? 7 : 5), 'product_is_free'=>'0',
     ]];
 }
 function zen_db_prepare_input($value) { return $value; }
@@ -68,13 +68,14 @@ $db = new class {
             return (object)['fields'=>['group_name'=>'Test', 'group_percentage'=>10]];
         }
         if (str_contains($sql, 'FROM attributes')) {
-            if (preg_match('/products_id = (20[6-9]|210)/', $sql, $m)) {
-                return [['options_id'=>1,'price_prefix'=>'+','options_values_price'=>[207=>10,208=>40][$m[1]] ?? 0,'options_values_price_w'=>'0']];
+            if (preg_match('/products_id = (20[6-9]|21[0-6])/', $sql, $m)) {
+                return [['options_id'=>1,'attributes_discounted'=>'1','price_prefix'=>'+','options_values_price'=>[207=>10,208=>40,211=>40,212=>40,213=>40,214=>40][$m[1]] ?? 0,'options_values_price_w'=>'0']];
             }
             return [['options_id'=>1, 'price_prefix'=>'', 'options_values_price'=>499,'options_values_price_w'=>'0']];
         }
         if (str_contains($sql, 'FROM specials')) {
-            if (preg_match('/products_id = (20[5-8]|210)/', $sql)) {
+            if (str_contains($sql, 'products_id = 215')) return (object)['EOF'=>false,'fields'=>['specials_new_products_price'=>'50.0000']];
+            if (preg_match('/products_id = (20[5-8]|210|214)/', $sql)) {
                 return (object)['EOF'=>false, 'fields'=>['specials_new_products_price'=>'80.0000']];
             }
             if (str_contains($sql, 'products_id = 59')) {
@@ -90,10 +91,11 @@ $db = new class {
                 'sale_deduction_type'=>1, 'sale_deduction_value'=>40, 'sale_specials_condition'=>0]];
         }
         if (str_contains($sql, 'FROM tiers')) {
-            if (preg_match('/205|209|210/', $sql)) {
+            if (preg_match('/205|209|21[0-46]/', $sql)) {
+                if (str_starts_with($sql, 'SELECT discount_qty')) return [['discount_qty'=>3]];
                 if (str_contains($sql, "discount_qty != 0") && !str_contains($sql,"205")) return (object)["EOF"=>false];
                 preg_match('/discount_qty <= (\d+)/', str_replace("'", '', $sql), $m);
-                return (object)['EOF'=>(int)($m[1] ?? 0) < 3, 'fields'=>['discount_price'=>10, 'discount_price_w'=>'0']];
+                return (object)['EOF'=>(int)($m[1] ?? 0) < 3, 'fields'=>['discount_price'=>str_contains($sql,'212')?120:10, 'discount_price_w'=>'0']];
             }
             if (str_contains($sql, '127')) {
                 preg_match('/discount_qty <= (\d+)/', str_replace("'", '', $sql), $m);
@@ -115,8 +117,8 @@ $db = new class {
         }
         preg_match('/p.products_id = (\d+)/', $sql, $m);
         $id = (int)$m[1];
-        if ($id >= 206 && $id <= 210) {
-            return (object)['EOF'=>false,'fields'=>zen_get_product_details($id)->fields + ['fixed_price'=>$id===209 ? 90 : 71,'group_percentage'=>0]];
+        if ($id >= 206 && $id <= 216) {
+            return (object)['EOF'=>false,'fields'=>zen_get_product_details($id)->fields + ['fixed_price'=>match ($id) {209=>90,214=>50,216=>95,default=>71},'group_percentage'=>0]];
         }
         if ($id === 205) {
             return (object)['EOF'=>false, 'fields'=>['products_price'=>100, 'fixed_price'=>71,
@@ -143,7 +145,7 @@ $currencies = new class {
     function format($n) { return number_format($n, 2); }
 };
 $zco_notifier = $events = new base();
-$root = dirname(__DIR__) . '/zc_plugins/GroupPricingUnlimited/v2.0.6/catalog';
+$root = dirname(__DIR__) . '/zc_plugins/GroupPricingUnlimited/v2.0.7/catalog';
 require "$root/../admin/includes/classes/observers/auto.gpu_admin.php";
 new zcObserverGpuAdmin();
 $_POST = ['gpu_price_1'=>'0', 'gpu_price_2'=>''];

@@ -1,0 +1,24 @@
+name: Verify and tag Group Pricing Unlimited
+on:
+  push:
+    branches: [release/v2.0.7]
+permissions:
+  contents: write
+jobs:
+  tag:
+    if: github.repository == 'mprough/Group-Pricing-Unlimited' && github.event.created
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify the distribution and tag the encapsulated versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "a8c604d1083c53ab66e9549e33987f68ea90b4d0"
+          echo '9bcd25ae25f6b5678c95cad1dafed5acfacc49684976c8891891734e99dc5a9d  dist/Group-Pricing-Unlimited-v2.0.7.zip' | sha256sum -c -
+          unzip -q dist/Group-Pricing-Unlimited-v2.0.7.zip -d "$RUNNER_TEMP/gpu"
+          diff -r zc_plugins/GroupPricingUnlimited/v2.0.7 "$RUNNER_TEMP/gpu/files/zc_plugins/GroupPricingUnlimited/v2.0.7"
+          git push origin "$GITHUB_SHA:refs/tags/v2.0.7"
+          git push --atomic origin a3d396be6e13b5af654aefc47de516ed29b8df42:refs/tags/v2.0.2 d21289b89e2d73ed72155205018b3e7a4368f2f9:refs/tags/v2.0.3 52399119b8c92678694aeeef78a24c1970a67d0f:refs/tags/v2.0.4 01107a9664161177278e73a9a585b17523cb1d58:refs/tags/v2.0.5 a8c604d1083c53ab66e9549e33987f68ea90b4d0:refs/tags/v2.0.6

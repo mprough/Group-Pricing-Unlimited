@@ -64,7 +64,7 @@ $method = $manager->getMethod('getPluginsFromFileSystem');
 if (PHP_VERSION_ID < 80100) $method->setAccessible(true);
 $plugins = $method->invoke($manager->newInstanceWithoutConstructor());
 $key = 'GroupPricingUnlimited';
-$version = 'v2.0.6';
+$version = 'v2.0.7';
 assert($plugins[$key][$version]['pluginVersion'] === $version);
 $finder = new Zencart\ResourceLoaders\ModuleFinder('order_total', new Zencart\FileSystem\FileSystem());
 $modules = $finder->findFromFilesystem([['unique_key'=>$key, 'version'=>$version]]);

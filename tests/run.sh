@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+"${PHP_BIN:-php}" -d zend.assertions=1 -d error_reporting=-1 "$(dirname "$0")/translations.php"
 for core in "$@"; do
     "${PHP_BIN:-php}" -d zend.assertions=1 -d error_reporting=-1 "$(dirname "$0")/plugin.php" "$core"
     for mode in Off Product Checkout; do
