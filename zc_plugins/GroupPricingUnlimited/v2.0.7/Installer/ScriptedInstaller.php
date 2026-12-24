@@ -9,6 +9,15 @@ class ScriptedInstaller extends \Zencart\PluginSupport\ScriptedInstaller
 {
     protected function executeInstall()
     {
+        $version = defined('PROJECT_VERSION_MAJOR') && defined('PROJECT_VERSION_MINOR')
+            ? PROJECT_VERSION_MAJOR . '.' . PROJECT_VERSION_MINOR : '';
+        $manifest = require dirname(__DIR__) . '/manifest.php';
+        if (!preg_match('/^[0-9]\.[0-9]\.[0-9]$/D', $version)
+            || !in_array('v' . str_replace('.', '', $version), $manifest['zcVersions'], true)) {
+            require_once dirname(__DIR__) . '/catalog/includes/classes/GpuLanguage.php';
+            $this->errorContainer->addError('error', GpuLanguage::text('unsupported_version'), true);
+            return false;
+        }
         GpuSetup::install();
         return true;
     }

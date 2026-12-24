@@ -18,6 +18,7 @@ Open Modules > Order Total > Group Pricing Unlimited and check the 12 settings. 
 
 ## Changes in v2.0.7
 
+- Plugin Manager now checks the Zen Cart version against the manifest before installing or upgrading. Uninstall remains available on other versions. Added optional permanent cleanup instructions.
 - Fixed group pricing on products priced by attributes when a fixed or amount-off quantity tier applies. With Lowest price and Preserve, a $71 group base plus a $40 option stays $111 when the regular tier is $130. A 10% retail tier discounts the option to $36, giving $107.
 - Product mode compares the full starting price, including required paid options, with specials and each quantity break. A $50 special stays visible when the group price is $71.
 - Checkout mode calculates savings from rounded subtotals so fractional option prices agree to the cent.
@@ -148,6 +149,21 @@ After installing the new module, review import-legacy.sql (in migration/ in the 
 ## Removal
 
 For a temporary pause, set the pricing mode to Off. For removal, uninstall Group Pricing Unlimited in Modules > Plugin Manager before deleting its version directory. This removes the settings and order-total registration. The price table is retained for reinstallation.
+
+### Optional permanent removal
+
+Skip this procedure if you plan to reinstall or upgrade. Permanent removal deletes all saved group prices for this plugin.
+
+1. Back up the database and the entire `zc_plugins/GroupPricingUnlimited/` folder, including custom files in its shared `languages/` directory. Confirm you can restore the backup.
+2. Complete the Plugin Manager uninstall above while the files are still present. Confirm that the Group Pricing Unlimited order total and its settings have been removed.
+3. Delete only the store's `zc_plugins/GroupPricingUnlimited/` folder, including all old versions and the shared translations. Leave the store's other plugins and language folders intact.
+4. In your database manager select the correct store database. Check DB_PREFIX in includes/configure.php and confirm the exact table name. If the prefix is `shop_`, the table is `shop_gpu_prices`. Replace the table name below accordingly. For a store with no prefix, use the statement as written.
+
+```sql
+DROP TABLE IF EXISTS `gpu_prices`;
+```
+
+Verify that the selected table is gone. Leave Zen Cart's customer groups, customers, orders and any original legacy `group_pricing_to_product` table intact. No core files, template edits or permission changes need reversing for this encapsulated version.
 
 ## Developer checks
 

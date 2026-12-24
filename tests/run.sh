@@ -3,6 +3,9 @@ set -eu
 "${PHP_BIN:-php}" -d zend.assertions=1 -d error_reporting=-1 "$(dirname "$0")/translations.php"
 for core in "$@"; do
     "${PHP_BIN:-php}" -d zend.assertions=1 -d error_reporting=-1 "$(dirname "$0")/plugin.php" "$core"
+    for unsupported in 2.0.2 2.2.0 2.2.3-beta 2.3.0 unknown; do
+        "${PHP_BIN:-php}" -d zend.assertions=1 -d error_reporting=-1 "$(dirname "$0")/plugin.php" "$core" "$unsupported"
+    done
     for mode in Off Product Checkout; do
         run() {
             "${PHP_BIN:-php}" -d zend.assertions=1 -d error_reporting=-1 "$(dirname "$0")/check.php" "$core" "$mode" "$@"
