@@ -3,10 +3,10 @@ if (PHP_SAPI !== 'cli' || ini_get('zend.assertions') != 1) {
     exit(1);
 }
 define('IS_ADMIN_FLAG', true);
-$source = dirname(__DIR__) . '/zc_plugins/GroupPricingUnlimited/v2.0.7';
+$source = dirname(__DIR__) . '/zc_plugins/GroupPricingUnlimited/v2.0.8';
 $root = sys_get_temp_dir() . '/gpu-' . bin2hex(random_bytes(8));
 $shared = $root . '/languages';
-$version = $root . '/v2.0.7';
+$version = $root . '/v2.0.8';
 $classes = $version . '/catalog/includes/classes';
 mkdir($shared, 0700, true);
 mkdir($version . '/languages', 0700, true);

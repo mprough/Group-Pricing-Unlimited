@@ -71,12 +71,13 @@ $method = $manager->getMethod('getPluginsFromFileSystem');
 if (PHP_VERSION_ID < 80100) $method->setAccessible(true);
 $plugins = $method->invoke($manager->newInstanceWithoutConstructor());
 $key = 'GroupPricingUnlimited';
-$version = 'v2.0.7';
+$version = 'v2.0.8';
 assert($plugins[$key][$version]['pluginVersion'] === $version);
 $finder = new Zencart\ResourceLoaders\ModuleFinder('order_total', new Zencart\FileSystem\FileSystem());
 $modules = $finder->findFromFilesystem([['unique_key'=>$key, 'version'=>$version]]);
 assert($modules['ot_gpu.php'] === "zc_plugins/$key/$version/catalog/includes/modules/order_total/");
 $factory = new Zencart\PluginSupport\ScriptedInstallerFactory($db, $errors = new Zencart\PluginSupport\PluginErrorContainer());
+if (getenv("GPU_UPGRADE")) require DIR_FS_CATALOG . "zc_plugins/$key/v2.0.7/catalog/includes/classes/GpuLanguage.php";
 $installer = $factory->make(DIR_FS_CATALOG . "zc_plugins/$key/$version");
 $installer->setVersionDetails(['pluginDir'=>DIR_FS_CATALOG . "zc_plugins/$key/$version", 'pluginKey'=>$key, 'version'=>$version, 'oldVersion'=>null]);
 if (isset($argv[2]) || str_contains($argv[1], '2.2.0-alpha')) {
@@ -92,6 +93,7 @@ assert($installer->doInstall());
 assert(count($db->config) === 12 && $db->modules === 'ot_subtotal.php;ot_gpu.php;ot_total.php');
 assert($db->config['MODULE_ORDER_TOTAL_GPU_STATUS']['configuration_value'] === 'Off');
 $db->config['MODULE_ORDER_TOTAL_GPU_STATUS']['configuration_value'] = 'Product';
+if (getenv('GPU_UPGRADE')) assert($installer->doUpgrade('v2.0.7'));
 unset($db->config['MODULE_ORDER_TOTAL_GPU_ZERO_BASE'], $db->config['MODULE_ORDER_TOTAL_GPU_TIER_STACK']);
 foreach (['Regular store pricing'=>'Fixed prices only', 'Group percentage'=>'Fixed prices with percentage fallback', 'Percentage only'=>'Percentage only'] as $old=>$expected) {
     $db->config['MODULE_ORDER_TOTAL_GPU_FALLBACK']['configuration_value'] = $old;

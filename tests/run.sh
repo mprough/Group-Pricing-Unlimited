@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+PHP_BIN=${PHP_BIN:-php}
 "${PHP_BIN:-php}" -d zend.assertions=1 -d error_reporting=-1 "$(dirname "$0")/translations.php"
 for core in "$@"; do
     "${PHP_BIN:-php}" -d zend.assertions=1 -d error_reporting=-1 "$(dirname "$0")/plugin.php" "$core"
@@ -23,3 +24,21 @@ for core in "$@"; do
     done
 done
 
+for core in "$@"; do
+    GPU_UPGRADE=1 "$PHP_BIN" -d zend.assertions=1 tests/plugin.php "$core"
+    for mode in Off Product Checkout; do
+        for price in 10 71 95; do
+            for minus in 0 1; do
+                for scenario in 1 2 3 special sale force; do
+                    export GPU_TYPE=1 GPU_PROMO='' GPU_FORCE=''
+                    case "$scenario" in
+                        special|sale) GPU_PROMO=$scenario ;;
+                        force) GPU_FORCE=1 ;;
+                        *) GPU_TYPE=$scenario ;;
+                    esac
+                    GPU_PRICE=$price GPU_MINUS=$minus "$PHP_BIN" -d zend.assertions=1 tests/check.php "$core" "$mode" 'ATTRIBUTES=Apply group pricing to base price'
+                done
+            done
+        done
+    done
+done

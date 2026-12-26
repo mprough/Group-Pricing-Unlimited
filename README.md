@@ -1,6 +1,6 @@
 # Group Pricing Unlimited
 
-PRO-Webs, Inc. | v2.0.7 | Zen Cart 2.1.x and 2.2.x
+PRO-Webs, Inc. | v2.0.8 | Zen Cart 2.1.0, 2.1.1, 2.2.1, 2.2.2 and 2.2.3
 
 [Zen Cart Plugins Library](https://www.zen-cart.com/plugins/group-pricing-unlimited-vb2154) | [Support thread 207591](https://www.zen-cart.com/threads/207591)
 
@@ -8,13 +8,23 @@ Set a fixed net price per product for each Zen Cart customer pricing group. Cust
 
 ## Compatibility
 
-Use the PHP versions supported by your Zen Cart release. The manifest lists 2.1.0, 2.1.1, 2.2.1, 2.2.2 and 2.2.3. Local regression tests span PHP 8.0 through 8.6. See tests/v2.0.7.md in the repository for the matrix and limitations. Verify your payment, tax and checkout configuration on a staging store before going live.
+Use the PHP versions supported by your Zen Cart release. The manifest lists 2.1.0, 2.1.1, 2.2.1, 2.2.2 and 2.2.3. Local regression tests span PHP 8.0 through 8.6. See tests/v2.0.8.md in the repository for the matrix and limitations. Verify your payment, tax and checkout configuration on a staging store before going live.
 
-## Upgrade from v2.0.2, v2.0.3, v2.0.4, v2.0.5 or v2.0.6
+## Upgrade from v2.0.2, v2.0.3, v2.0.4, v2.0.5, v2.0.6 or v2.0.7
 
-Back up the store and database. Upload the new zc_plugins/GroupPricingUnlimited/v2.0.7 folder alongside your installed version. In Modules > Plugin Manager, select Group Pricing Unlimited and upgrade to v2.0.7. Leave the old version in place during the upgrade. No uninstall, manual SQL or order-total reinstall is needed.
+Back up the store and database. Upload the new zc_plugins/GroupPricingUnlimited/v2.0.8 folder alongside your installed version. In Modules > Plugin Manager, select Group Pricing Unlimited and upgrade to v2.0.8. Leave the old version in place during the upgrade. No uninstall, manual SQL or order-total reinstall is needed.
 
 Open Modules > Order Total > Group Pricing Unlimited and check the 12 settings. Regular store pricing migrates to Fixed prices only. Group percentage migrates to Fixed prices with percentage fallback. Existing product prices and other choices are preserved. Zero-base attribute pricing starts Off. The new standard discount setting for winning quantity tiers starts at Prevent stacking.
+
+## Changes in v2.0.8
+
+- Product mode uses the same deduction calculation for the starting price, quantity table and cart. A $10 base with a $20 deduction displays $0. With a $71 base and the same deduction, Lowest price displays $20 when Zen Cart charges $20, then $51 at a break where the native choice costs $82.
+
+- With Lowest price, compare the full selected line even below the first quantity break. A $71 group price plus a $40 option keeps the native $100 when that is cheaper than $111.
+- Apply each minus option at its own amount on the group line and cap combined deductions at the available price. With a $71 base and a $20 deduction, the group calculation gives $51. If Zen Cart charges $20, Lowest price keeps $20. Forced Group price uses $51.
+- Prevent duplicate class declarations when upgrading with the previous admin observer loaded.
+
+These changes leave Zen Cart's own pricing for shoppers outside the group unchanged. Check native prices before enabling attribute pricing. Zen Cart can omit a surcharge or deduct more than the option amount on quantity-discounted products.
 
 ## Changes in v2.0.7
 
@@ -67,8 +77,8 @@ Use plain text. Omitted or blank entries use English. The version's languages/en
 ## Installation
 
 1. Back up the files and database. If you installed an earlier version, follow the appropriate upgrade section below first.
-2. Upload only the v2.0.7 folder under zc_plugins/GroupPricingUnlimited/ to the same path in the store root. In the distribution ZIP, start inside files/. The manifest belongs at zc_plugins/GroupPricingUnlimited/v2.0.7/manifest.php. Keep the internal admin folder name unchanged.
-3. In Admin > Modules > Plugin Manager, select Group Pricing Unlimited and install v2.0.7. Enable it if needed. This creates the prefixed gpu_prices table, registers the order total and adds all twelve settings. Pricing starts Off. No separate order-total installation is required.
+2. Upload only the v2.0.8 folder under zc_plugins/GroupPricingUnlimited/ to the same path in the store root. In the distribution ZIP, start inside files/. The manifest belongs at zc_plugins/GroupPricingUnlimited/v2.0.8/manifest.php. Keep the internal admin folder name unchanged.
+3. In Admin > Modules > Plugin Manager, select Group Pricing Unlimited and install v2.0.8. Enable it if needed. This creates the prefixed gpu_prices table, registers the order total and adds all twelve settings. Pricing starts Off. No separate order-total installation is required.
 4. Under Customers > Group Pricing, create or select groups and assign customers in Customers. Enter the group percentage if you want percentage fallback. The native Group Discount module is optional.
 5. Edit a standard product. Enter each group's price before tax in the store's default currency, with up to four decimal places. Blank removes the override. Zero explicitly makes the base price free. Save and reopen the product to verify.
 6. In Modules > Order Total > Group Pricing Unlimited, select Product or Checkout. Use a unique sort order after subtotal and before coupons, Group Discount and tax. The default is 180.
