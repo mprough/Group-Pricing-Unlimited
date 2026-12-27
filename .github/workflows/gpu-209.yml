@@ -16,6 +16,13 @@ jobs:
         with:
           php-version: '8.6'
           coverage: none
+      - name: Prepare isolated order database and checkout fixtures
+        run: |
+          bash tests/runner-db.sh
+          git clone -q --depth 1 --branch v2.7.1 https://github.com/lat9/one_page_checkout.git "$RUNNER_TEMP/opc"
+          git clone -q --depth 1 --branch v3.8.1 https://github.com/lat9/ZCA-Bootstrap-Template.git "$RUNNER_TEMP/bs"
+          test "$(git -C "$RUNNER_TEMP/opc" rev-parse HEAD)" = "631f89967f6e75e15410db0ee5c7ffedc0f5ba9e"
+          test "$(git -C "$RUNNER_TEMP/bs" rev-parse HEAD)" = "8d74f6342d3fed93ddcef7877880740935f0fad2"
       - name: Test each Zen Cart release with PHP 8.6
         run: |
           set -eu
@@ -23,6 +30,12 @@ jobs:
           find zc_plugins/GroupPricingUnlimited/v2.0.9 -name '*.php' -exec php -l {} \;
           for version in 2.1.0 2.1.1 2.2.1 2.2.2 2.2.3; do
             git clone --quiet --depth 1 --branch "v$version" https://github.com/zencart/zencart.git "$RUNNER_TEMP/zc-$version"
+            export GPU_OPC="$RUNNER_TEMP/opc/includes/classes/OnePageCheckout.php"
+            export GPU_TEMPLATES="$RUNNER_TEMP/zc-$version/includes/templates/template_default/templates/tpl_modules_products_quantity_discounts.php:$RUNNER_TEMP/bs/includes/templates/bootstrap/templates/tpl_modules_products_quantity_discounts.php"
+            export GPU_SAVE=1
+            bash tests/schema.sh "$RUNNER_TEMP/zc-$version"
+            php -d zend.assertions=1 tests/upgrade-db.php "$RUNNER_TEMP/zc-$version"
             sh tests/run.sh "$RUNNER_TEMP/zc-$version"
             sh tests/upgrade-setting.sh "$RUNNER_TEMP/zc-$version"
+            test "$(MYSQL_PWD="$GPU_DB_PASSWORD" mysql -h127.0.0.1 -ugpu_fixture gpu_ci -Nse "SELECT COUNT(*) FROM orders")" = 40
           done

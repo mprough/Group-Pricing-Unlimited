@@ -18,6 +18,7 @@ function choice($id, $raw, $included, $discounted, $sign='+') {
 }
 $_SESSION['cart'] = new class {
     public array $contents = [];
+    public int $weight = 0;
     public int $units = 0;
     function in_cart_mixed_discount_quantity($id) { return $this->units; }
 };
@@ -96,10 +97,13 @@ foreach ([0,3,1,4] as $units) {
     $order = (object)['products'=>[['id'=>$cartKey,'qty'=>$qty,'price'=>$line['products_price'],'final_price'=>$paid]],
         'info'=>['currency'=>'USD','currency_value'=>1,'subtotal'=>$paid*$qty,'total'=>$paid*$qty,'tax'=>0,'tax_groups'=>[]]];
     $ot_gpu = new ot_gpu();
+    $ot_gpu->title = "Remise d'équipe";
+    $ot_gpu->sort_order = 180;
     $initial = $order->info;
     assert(abs($totals->pre_confirmation_check(true) - $expected*$qty) < 0.0001);
     assert($initial === $order->info);
     $out = $totals->process();
+    if (getenv('GPU_SAVE')) saveFixtureOrder($order->info, $out, $expected*$qty);
     $paid = $order->info['total'] / $qty;
     if (isset($opc)) {
         $active->setValue($opc, true);

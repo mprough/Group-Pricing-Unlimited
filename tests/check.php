@@ -11,7 +11,12 @@ foreach (array_slice($argv, 3) as $arg) {
     define('MODULE_ORDER_TOTAL_GPU_' . $name, $setting);
 }
 define('TABLE_PRODUCTS_DISCOUNT_QUANTITY', 'tiers');
-function zen_db_input($s) { return $s; }
+if (getenv('GPU_SAVE') && getenv('GPU_DISPLAY')) {
+    require __DIR__ . '/save-order.php';
+} else {
+    function zen_db_input($s) { return $s; }
+    function zen_db_prepare_input($value) { return $value; }
+}
 define('DB_PREFIX', 'zc_');
 define('TABLE_GROUP_PRICING', 'groups');
 define('TABLE_CUSTOMERS', 'customers');
@@ -54,8 +59,9 @@ function zen_get_product_details($id) {
         'products_priced_by_attribute'=>in_array($id,[59,206,207,208,209,210,211,212,213,214,215,216]) ? '1' : '0', 'master_categories_id'=>($id == 7 || ($id==209 && getenv('GPU_PROMO')==='sale') ? 7 : 5), 'product_is_free'=>'0',
     ]];
 }
-function zen_db_prepare_input($value) { return $value; }
+
 $db = new class {
+    function prepare_input($value) { return $value; }
     public $writes = [];
     function Execute($sql) {
         if (str_contains($sql, 'FROM coupon_rules')) {
