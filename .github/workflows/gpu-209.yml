@@ -2,6 +2,7 @@ name: Group Pricing Unlimited 2.0.9 PHP 8.6 verification
 on:
   push:
     branches: [v2.0.9]
+    paths-ignore: ['tests/browser/**', '.github/workflows/gpu-browser.yml', '**.md']
 permissions:
   contents: read
 jobs:
