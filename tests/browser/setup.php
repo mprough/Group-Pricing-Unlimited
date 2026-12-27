@@ -38,6 +38,7 @@ $_SESSION['admin_id']=1;
 require DIR_WS_INCLUDES.'init_includes/init_checkout_one.php';
 $dir='../bs/YOUR_ADMIN/includes/init_includes/';
 $cgi=998;
+define('ZCA_BOOTSTRAP_CURRENT_VERSION','3.8.1');
 require $dir.'init_zca_bootstrap_template_admin_install.php';
 require $dir.'init_zca_bootstrap_template_admin_update.php';
 require 'zc_plugins/GroupPricingUnlimited/v2.0.9/catalog/includes/classes/GpuSetup.php';
