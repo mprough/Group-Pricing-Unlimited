@@ -1,0 +1,28 @@
+name: Group Pricing Unlimited 2.0.9 PHP 8.6 verification
+on:
+  push:
+    branches: [v2.0.9]
+permissions:
+  contents: read
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
+        with:
+          php-version: '8.6'
+          coverage: none
+      - name: Test each Zen Cart release with PHP 8.6
+        run: |
+          set -eu
+          php -r 'exit(PHP_MAJOR_VERSION === 8 && PHP_MINOR_VERSION === 6 ? 0 : 1);'
+          find zc_plugins/GroupPricingUnlimited/v2.0.9 -name '*.php' -exec php -l {} \;
+          for version in 2.1.0 2.1.1 2.2.1 2.2.2 2.2.3; do
+            git clone --quiet --depth 1 --branch "v$version" https://github.com/zencart/zencart.git "$RUNNER_TEMP/zc-$version"
+            sh tests/run.sh "$RUNNER_TEMP/zc-$version"
+            sh tests/upgrade-setting.sh "$RUNNER_TEMP/zc-$version"
+          done

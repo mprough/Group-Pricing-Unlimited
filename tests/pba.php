@@ -17,7 +17,7 @@ if (getenv('GPU_PRICE')) {
         $_SESSION['cart']->contents[$key] = ['qty'=>$qty,'attributes'=>[1=>$raw]];
         $discount = zen_get_discount_calc(209,15,$minus ? $raw : 100+$raw,$qty);
         $native = $minus ? 100-$discount : $discount;
-        $group = max(0, getenv('GPU_PRICE') + ($minus ? -20 : ($qty>=3 && !getenv('GPU_FORCE') && getenv('GPU_TYPE')==1 && getenv('GPU_PROMO')!=='special'
+        $group = max(0, getenv('GPU_PRICE') + ($minus ? -20 : ($qty>=3 && !getenv('GPU_FORCE') && getenv('GPU_TYPE')==1 && !getenv('GPU_PROMO')
             ? 36 : (getenv('GPU_PROMO') ? 32 : 40))));
         $expected = $argv[2]==='Off' ? $native : (getenv('GPU_FORCE') ? $group : min($native,$group));
         if ($minus && $argv[2] === 'Product' && in_array($qty, [1, 3], true)) {

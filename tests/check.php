@@ -3,7 +3,7 @@
 if (PHP_SAPI !== 'cli' || ini_get('zend.assertions') != 1) {
     exit(1);
 }
-define('IS_ADMIN_FLAG', true);
+define('IS_ADMIN_FLAG', !getenv('GPU_DISPLAY'));
 if (getenv('GPU_FORCE')) define('MODULE_ORDER_TOTAL_GPU_QUANTITY', 'Group price');
 define('MODULE_ORDER_TOTAL_GPU_STATUS', $argv[2]);
 foreach (array_slice($argv, 3) as $arg) {
@@ -21,7 +21,13 @@ define('DEFAULT_CURRENCY', 'USD');
 define('SHOW_SALE_DISCOUNT_STATUS', '0');
 function zen_get_tax_rate($id) { return 0; }
 function zen_is_logged_in() { return true; }
-function zen_in_guest_checkout() { return false; }
+function zen_in_guest_checkout() {
+    $guest = !empty($_SESSION['guest']);
+    if (isset($_SESSION['opc'])) {
+        $GLOBALS['zco_notifier']->notify('NOTIFY_ZEN_IN_GUEST_CHECKOUT', null, $guest);
+    }
+    return $guest;
+}
 foreach (['traits/Singleton', 'EventDto', 'traits/ObserverManager', 'traits/NotifierManager', 'class.base'] as $file) {
     require "$argv[1]/includes/classes/$file.php";
 }
@@ -69,6 +75,11 @@ $db = new class {
             return (object)['fields'=>['group_name'=>'Test', 'group_percentage'=>10]];
         }
         if (str_contains($sql, 'FROM attributes')) {
+            if (getenv('GPU_DISPLAY') && str_contains($sql, 'products_id = 209')) {
+                $rows = $GLOBALS['choices'];
+                return str_contains($sql, 'attributes_price_base_included=1')
+                    ? array_filter($rows, fn($a) => $a['attributes_price_base_included']) : $rows;
+            }
             if (preg_match('/products_id = (20[6-9]|21[0-6])/', $sql, $m)) {
                 return [['products_attributes_id'=>15,'options_id'=>1,'attributes_discounted'=>'1','price_prefix'=>getenv('GPU_MINUS') ? '-' : '+','options_values_price'=>(getenv('GPU_MINUS') ? 20 : [207=>10,208=>40,211=>40,212=>40,213=>40,214=>40][$m[1]] ?? 0),'options_values_price_w'=>'0']];
             }
@@ -146,18 +157,24 @@ $currencies = new class {
     function format($n) { return number_format($n, 2); }
 };
 $zco_notifier = $events = new base();
-$root = dirname(__DIR__) . '/zc_plugins/GroupPricingUnlimited/v2.0.8/catalog';
+$root = dirname(__DIR__) . '/zc_plugins/GroupPricingUnlimited/v2.0.9/catalog';
+if (IS_ADMIN_FLAG) {
 require "$root/../admin/includes/classes/observers/auto.gpu_admin.php";
 new zcObserverGpuAdmin();
 $_POST = ['gpu_price_1'=>'0', 'gpu_price_2'=>''];
 $events->notify('NOTIFY_MODULES_UPDATE_PRODUCT_END', ['products_id'=>1]);
 assert(count($db->writes) === 2 && str_starts_with($db->writes[1], 'DELETE'));
+}
 foreach (require "$root/includes/languages/english/modules/order_total/lang.ot_gpu.php" as $key=>$value) {
     define($key, $value);
 }
 require "$root/includes/classes/observers/auto.group_pricing_unlimited.php";
 require "$root/includes/modules/order_total/ot_gpu.php";
 new zcObserverGroupPricingUnlimited();
+if (getenv('GPU_DISPLAY')) {
+    require __DIR__ . '/display.php';
+    exit;
+}
 if ($argc === 4 && str_starts_with($argv[3], 'ATTRIBUTES=')) {
     require __DIR__ . '/pba.php';
     exit;

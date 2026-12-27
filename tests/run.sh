@@ -42,3 +42,18 @@ for core in "$@"; do
         done
     done
 done
+
+for core in "$@"; do
+    for scenario in excluded special minus sale amount; do
+        for mode in Product Checkout; do
+            promo=''
+            dtype=1
+            case "$scenario" in
+                special|sale) promo=$scenario ;;
+                amount) promo=special; dtype=3 ;;
+            esac
+            GPU_PRICE=71 GPU_DISPLAY=$scenario GPU_PROMO=$promo GPU_TYPE=$dtype GPU_FORCE='' GPU_MINUS='' \
+                "$PHP_BIN" -d zend.assertions=1 -d error_reporting=-1 tests/check.php "$core" "$mode" 'ATTRIBUTES=Apply group pricing to base price'
+        done
+    done
+done
