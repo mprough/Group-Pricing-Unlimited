@@ -59,6 +59,7 @@ def checkmail(before,address,total,oid):
 def run(template,opc,who,mode):
     print('START',template,opc,who,mode)
     sql('UPDATE template_select SET template_dir=%s',(template,))
+    config('SESSION_BLOCK_SPIDERS','False')
     config('CHECKOUT_ONE_ENABLED','true' if opc else 'false')
     config('MODULE_ORDER_TOTAL_GPU_STATUS',mode)
     prev=sql('select coalesce(max(orders_id),0) from orders')[0][0]
@@ -126,7 +127,7 @@ with sync_playwright() as pw:
                 except Exception as e:
                     failed+=1
                     print('FAIL',repr(e)[:300],p.url.split('&zenid')[0])
-                    print('BODY',p.locator('body').inner_text()[:1050])
+                    print("MESSAGES",p.locator(".messageStackError,.alert-danger,#messages-bill,#messages-guest").all_text_contents()); print('BODY',p.locator('body').inner_text()[0:350],p.locator("body").inner_text()[-780:])
                     print('FIELDS',p.locator('form,input:visible,select:visible,button:visible').evaluate_all('els=>els.map(e=>e.name||e.id||e.type).slice(-42)'))
                     break
                 finally:
