@@ -20,7 +20,7 @@ printf '#!/bin/bash\ncat > "$RUNNER_TEMP/mail/$(mktemp -u XXXXXXXXX).eml"\n' > c
 chmod +x capture
 cd store
 trap 'tail -25 ../server.log 2>/dev/null || true; find logs -name "*.log" -type f -print -exec head -10 {} \; | tail -42' EXIT
-{ echo "SET SESSION sql_mode='';"; cat zc_install/sql/install/mysql_zencart.sql zc_install/sql/demo/mysql_demo.sql; } | mysql -h127.0.0.1 -ugpu_fixture gpu_ci
+{ echo "SET SESSION sql_mode='';"; cat zc_install/sql/install/mysql_zencart.sql zc_install/sql/install/mysql_utf8.sql zc_install/sql/demo/mysql_demo.sql; } | mysql -h127.0.0.1 -ugpu_fixture gpu_ci
 cp -r ../opc/includes/. includes/
 cp -r ../bs/includes/. includes/
 for t in bootstrap responsive_classic; do cp -r ../opc/includes/templates/YOUR_TEMPLATE/. includes/templates/$t/; done
