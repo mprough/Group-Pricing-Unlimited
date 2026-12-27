@@ -55,7 +55,7 @@ return [
 ];
 ```
 
-Use plain text. Omitted or blank entries use English. The version's languages/english.php lists the module and editor keys. For each suffix in catalog/includes/classes/GroupPricingUnlimited.php under SETTINGS, add title_SUFFIX and description_SUFFIX as needed. Leave stored option values in English.
+Use plain text. Omitted or blank entries use English. The version's languages/english.php lists the module and editor keys. For each suffix in catalog/includes/classes/GpuConfig.php under SETTINGS, add title_SUFFIX and description_SUFFIX as needed. Leave stored option values in English.
 
 ## Changes in v2.0.6
 
@@ -85,7 +85,7 @@ Use plain text. Omitted or blank entries use English. The version's languages/en
 ## Installation
 
 1. Back up the files and database. If you installed an earlier version, follow the appropriate upgrade section below first.
-2. Upload only the v2.0.9 folder under zc_plugins/GroupPricingUnlimited/ to the same path in the store root. In the distribution ZIP, start inside files/. The manifest belongs at zc_plugins/GroupPricingUnlimited/v2.0.9/manifest.php. Keep the internal admin folder name unchanged.
+2. Upload only the v2.0.9 folder under zc_plugins/GroupPricingUnlimited/ to the same path in the store root. In the distribution ZIP, start inside catalog/. The manifest belongs at zc_plugins/GroupPricingUnlimited/v2.0.9/manifest.php. Keep the internal admin folder name unchanged.
 3. In Admin > Modules > Plugin Manager, select Group Pricing Unlimited and install v2.0.9. Enable it if needed. This creates the prefixed gpu_prices table, registers the order total and adds all twelve settings. Pricing starts Off. No separate order-total installation is required.
 4. Under Customers > Group Pricing, create or select groups and assign customers in Customers. Enter the group percentage if you want percentage fallback. The native Group Discount module is optional.
 5. Edit a standard product. Enter each group's price before tax in the store's default currency, with up to four decimal places. Blank removes the override. Zero explicitly makes the base price free. Save and reopen the product to verify.
