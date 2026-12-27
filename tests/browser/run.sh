@@ -5,7 +5,7 @@ sudo locale-gen en_US.UTF-8
 export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
 root=$PWD
 cd "$RUNNER_TEMP"
-git clone -q --depth 1 --branch v2.2.3 https://github.com/zencart/zencart.git store &
+git clone -q --depth 1 --branch "v$ZC" https://github.com/zencart/zencart.git store &
 zc=$!
 git clone -q --depth 1 --branch v2.7.1 https://github.com/lat9/one_page_checkout.git opc &
 opc=$!
@@ -16,7 +16,7 @@ wait "$zc"; wait "$opc"; wait "$bs"
 test "$(git -C opc rev-parse HEAD)" = 631f89967f6e75e15410db0ee5c7ffedc0f5ba9e
 test "$(git -C bs rev-parse HEAD)" = 8d74f6342d3fed93ddcef7877880740935f0fad2
 mkdir mail
-printf '#!/bin/bash\ncat > "$RUNNER_TEMP/mail/$(mktemp -u XXXXXXXXX).eml"\n' > capture
+printf '#!/bin/bash\ncat > "$(mktemp "$RUNNER_TEMP/mail/XXXXXXXXX.eml")"\n' > capture
 chmod +x capture
 cd store
 trap 'tail -25 ../server.log 2>/dev/null || true; find logs -name "*.log" -type f -print -exec head -10 {} \; | tail -42' EXIT

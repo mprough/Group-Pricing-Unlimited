@@ -7,6 +7,17 @@ permissions:
   contents: read
 jobs:
   checkout:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {zc: '2.1.0', php: '8.3'}
+          - {zc: '2.1.1', php: '8.3'}
+          - {zc: '2.2.1', php: '8.5'}
+          - {zc: '2.2.2', php: '8.5'}
+          - {zc: '2.2.3', php: '8.6'}
+    env:
+      ZC: ${{ matrix.zc }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -15,7 +26,7 @@ jobs:
           persist-credentials: false
       - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
         with:
-          php-version: '8.6'
+          php-version: ${{ matrix.php }}
           extensions: mysqli, mbstring, curl, gd, intl, zip
           coverage: none
       - run: bash tests/runner-db.sh
