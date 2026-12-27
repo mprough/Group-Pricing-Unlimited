@@ -1,6 +1,8 @@
 set -euo pipefail
 [[ "$GITHUB_ACTIONS" == true ]]
 export MYSQL_PWD="$GPU_DB_PASSWORD"
+sudo locale-gen en_US.UTF-8
+export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
 root=$PWD
 cd "$RUNNER_TEMP"
 git clone -q --depth 1 --branch v2.2.3 https://github.com/zencart/zencart.git store &
@@ -17,7 +19,7 @@ mkdir mail
 printf '#!/bin/bash\ncat > "$RUNNER_TEMP/mail/$(mktemp -u XXXXXXXXX).eml"\n' > capture
 chmod +x capture
 cd store
-trap 'tail -25 ../server.log 2>/dev/null || true; find logs -name "*.log" -type f -print -exec tail -8 {} \; | tail -42' EXIT
+trap 'tail -25 ../server.log 2>/dev/null || true; find logs -name "*.log" -type f -print -exec head -10 {} \; | tail -42' EXIT
 { echo "SET SESSION sql_mode='';"; cat zc_install/sql/install/mysql_zencart.sql zc_install/sql/demo/mysql_demo.sql; } | mysql -h127.0.0.1 -ugpu_fixture gpu_ci
 cp -r ../opc/includes/. includes/
 cp -r ../bs/includes/. includes/
