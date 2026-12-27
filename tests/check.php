@@ -11,9 +11,7 @@ foreach (array_slice($argv, 3) as $arg) {
     define('MODULE_ORDER_TOTAL_GPU_' . $name, $setting);
 }
 define('TABLE_PRODUCTS_DISCOUNT_QUANTITY', 'tiers');
-if (getenv('GPU_SAVE') && getenv('GPU_DISPLAY')) {
-    require __DIR__ . '/save-order.php';
-} else {
+if (!getenv('GPU_SAVE') || !getenv('GPU_DISPLAY')) {
     function zen_db_input($s) { return $s; }
     function zen_db_prepare_input($value) { return $value; }
 }
@@ -36,6 +34,7 @@ function zen_in_guest_checkout() {
 foreach (['traits/Singleton', 'EventDto', 'traits/ObserverManager', 'traits/NotifierManager', 'class.base'] as $file) {
     require "$argv[1]/includes/classes/$file.php";
 }
+if (getenv('GPU_SAVE') && getenv('GPU_DISPLAY')) require __DIR__ . '/save-order.php';
 class Customer {
     static function isWholesaleCustomer() { return false; }
 }
